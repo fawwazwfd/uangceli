@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Keuanganku</title>
 <meta name="description" content="Pencatat keuangan pribadi yang rahasia: semua data terenkripsi AES-256 dan hanya tersimpan di perangkatmu. Tanpa server, tanpa iklan, tanpa pelacak.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,7 +18,9 @@
 <style>
 :root{color-scheme:dark;--ov:255 255 255;--soft:#c9d0f2;--field:#0a0f33;--p1:#16205099;--p2:#101945cc;--s1:#18224f;--s2:#111a44;--tabbg:#121b45e6;--a1:#ffe27a;--a2:#ffb020;--at:#2a1a00;--hero:linear-gradient(140deg,#4a5cff 0%,#3242d8 45%,#2a1f9e 100%);--g1:#2b3fc455;--g2:#11807a33;--g3:#5b2bb233;--onb:#2a1f9e;--bg:#070d26;--bg2:#0b1433;--card:#121b45;--card2:#1a2659;--line:#24316a;--ink:#f1f3ff;--mute:#97a3d4;--in:#43d6c9;--out:#ff6b52;--acc:#ffd84d;--acc2:#ffb020;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;--disp:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif;--r:26px;--sh:0 14px 34px -12px #000c,0 2px 6px #0006}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+body{min-height:100%}
+button,a,input,select,label,textarea{touch-action:manipulation}
 body{margin:0;color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip;-webkit-user-select:none;user-select:none;background:var(--bg);background-image:radial-gradient(60rem 36rem at 110% -10%,var(--g1),transparent 60%),radial-gradient(44rem 30rem at -20% 30%,var(--g2),transparent 60%),radial-gradient(40rem 30rem at 50% 120%,var(--g3),transparent 60%);background-attachment:fixed}
 input,textarea{-webkit-user-select:text;user-select:text}
 h1,h2,.num{font-family:var(--disp)}
@@ -143,11 +145,15 @@ main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08
 /* floating + sheets */
 .fab{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:21px;border:0;background:linear-gradient(135deg,var(--a1),var(--a2));color:var(--at);font-size:34px;font-weight:600;box-shadow:0 14px 30px -8px #ffb020cc,0 4px 10px #0007,inset 0 1px 0 #fffa;z-index:5;line-height:1}
 .fab2{position:fixed;right:calc(max(20px,env(safe-area-inset-right,0px)) + 76px);bottom:calc(28px + env(safe-area-inset-bottom,0px));height:52px;padding:0 16px 0 14px;border-radius:18px;border:0;background:var(--card2);display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;box-shadow:var(--sh);z-index:5}
-.ov{position:fixed;inset:0;background:#02051acc;z-index:10;display:none;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ov{position:fixed;inset:0;overscroll-behavior:contain;background:#02051acc;z-index:10;display:none;align-items:flex-end;justify-content:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .ov.on{display:flex}
-.sheet{background:linear-gradient(180deg,var(--s1),var(--s2));border:1px solid rgb(var(--ov) / .078);border-bottom:0;width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:94%;overflow:auto;animation:up .28s cubic-bezier(.2,.8,.2,1);-webkit-overflow-scrolling:touch;box-shadow:0 -20px 50px #0009}
+.sheet{background:linear-gradient(180deg,var(--s1),var(--s2));border:1px solid rgb(var(--ov) / .078);border-bottom:0;width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:94%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;animation:up .28s cubic-bezier(.2,.8,.2,1);-webkit-overflow-scrolling:touch;box-shadow:0 -20px 50px #0009}
 @keyframes up{from{transform:translateY(60px);opacity:.3}}
 .grab{width:42px;height:5px;border-radius:5px;background:rgb(var(--ov) / .149);margin:0 auto 12px}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}.tgrid button,.tgrid label{border:1px solid rgb(var(--ov) / .086);background:rgb(var(--ov) / .04);color:var(--ink);border-radius:16px;min-height:72px;padding:8px 4px;font:600 13px var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.15;text-align:center}.tgrid i{font-style:normal;font-size:21px}.tgrid [hidden]{display:none}.secH{font-size:13px;color:var(--mute);margin:4px 2px 8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.grab{position:relative}.grab::before{content:"";position:absolute;inset:-14px -90px}
+.sheet.drag{animation:none;transition:none}.sheet.back{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.lock,.qmode,.flash,.instG,.onb{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sheet h2{font:800 21px var(--disp);margin:0 0 12px;letter-spacing:-.2px}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--field);border-radius:15px;padding:4px;gap:4px;border:1px solid rgb(var(--ov) / .063)}
 .seg button{border:0;border-radius:12px;min-height:44px;background:none;font-weight:700;color:var(--mute)}
@@ -175,6 +181,7 @@ main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08
 .quick button{border:1px solid rgb(var(--ov) / .071);background:rgb(var(--ov) / .039);border-radius:11px;min-height:36px;padding:0 11px;font-size:14px;font-weight:600}
 .lbl{font-size:13px;color:var(--mute);margin:16px 0 8px;display:block;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
+.pick{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px 0 10px;border-radius:15px;background:var(--field);border:1px solid rgb(var(--ov) / .1)}.pick i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#0b1433;flex:none}.pick i svg{width:17px;height:17px}.pick select{flex:1;appearance:none;-webkit-appearance:none;background:transparent;border:0;color:var(--ink);font:600 16px var(--font);height:50px;outline:0;padding:0}.pick select option{color:#0b1433}.pick .chev{width:18px;height:18px;color:var(--mute);pointer-events:none;flex:none}
 .chips button{border:1px solid rgb(var(--ov) / .086);background:rgb(var(--ov) / .031);border-radius:13px;min-height:42px;padding:0 12px 0 8px;font-size:14px;display:inline-flex;align-items:center;gap:7px;font-weight:500}
 .chips button i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#0b1433;font-style:normal}
 .chips button i svg{width:15px;height:15px}
@@ -485,6 +492,7 @@ main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08
 .sec1 b{font-size:14.5px}.sec1 span{grid-column:2;font-size:12.5px;color:var(--mute)}
 .sec1 .bts{grid-row:span 2;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .sec1 .bts button,.sec1 select{border:0;border-radius:11px;min-height:36px;padding:0 11px;font-weight:800;font-size:13px;background:rgb(var(--ov) / .1);color:var(--ink)}
+.sec1.slim{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px}.sec1.slim .bts{grid-row:auto}.sec1 b small{color:var(--mute);font-weight:500;font-size:12.5px;margin-left:4px}
 .sec1 .bts button.pri{background:linear-gradient(135deg,var(--a1),var(--a2));color:var(--at)}
 .secPol ul{margin:8px 0 0;padding-inline-start:18px;display:grid;gap:6px;font-size:13.5px;color:var(--soft)}
 .dangerBtn{width:100%;margin-top:14px;border:1px solid #ff6b5266;background:#ff6b5214;color:#ff8f7a;border-radius:14px;min-height:46px;font-weight:800}
@@ -755,8 +763,8 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
     <div class="logo celiLogo" aria-hidden="true" id="logoCeli"></div>
     <h1>Keuanganku</h1>
     <button type="button" class="thBtn" id="privBtn" aria-label="Sembunyikan nominal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="privIc"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-    <button type="button" class="thBtn" id="secBtn" aria-label="Privasi & keamanan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></button>
-    <button type="button" class="thBtn tb2" id="thBtn" aria-label="Ganti tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-1.8a2 2 0 0 0-1.4 3.4A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1.3" fill="currentColor"/><circle cx="12" cy="7" r="1.3" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1.3" fill="currentColor"/></svg></button>
+    <button type="button" class="thBtn" id="secBtn" aria-label="Pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    
   </header>
 
   <nav class="tabs" aria-label="Menu">
@@ -785,14 +793,12 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
     <div class="budget" id="budget"></div>
   </section>
   <div class="brWarn" id="brWarn" hidden><b>Kamu memakai versi browser.</b> Data bisa terhapus otomatis oleh browser. <button type="button" id="brWarnGo">Cara pasang</button></div>
-  <div class="daily" id="daily"></div>
+  <div class="daily" id="daily" hidden></div>
   <div class="bakNudge" id="bakNudge" hidden></div>
   <form class="qadd" id="qadd" autocomplete="off"><input id="qIn" placeholder="Ketik cepat: kopi 25rb, parkir 5rb" aria-label="Catat cepat" enterkeyhint="send"><button type="submit" aria-label="Catat"><svg><use href="#i-send"/></svg></button></form>
   <div class="qprev" id="qPrev" hidden></div>
-  <button type="button" class="quickBtn" id="quickBtn">⚡ Mode Cepat: catat dalam 3 detik</button>
-  <button type="button" class="rutinBtn helpBtn" id="flHelpBtn">📲 Catat tanpa buka aplikasi: cara pasang pintasan</button>
   <div class="actrow"><button type="button" id="add2" class="aPrim">+ Catat transaksi</button><button type="button" id="cam2" class="aSec"><svg class="ic"><use href="#i-cam"/></svg>Foto struk</button></div>
-  <div class="pillRow"><button type="button" class="rutinBtn" id="galBtn"><svg><use href="#i-clip"/></svg><span id="galT">Galeri bukti</span></button><button type="button" class="rutinBtn" id="rutinBtn" hidden><svg><use href="#i-repeat"/></svg><span id="rutinT"></span></button></div>
+
   <section class="sec" id="weekSec">
     <h2>Rapor minggu ini <span id="weekRange"></span></h2>
     <div class="week" id="week"></div>
@@ -815,12 +821,6 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
       <select id="ft" aria-label="Saring jenis"><option value="all">Semua</option><option value="out">Keluar</option><option value="in">Masuk</option></select>
     </div>
     <div id="list"><div class="hello"><p>Memuat catatan…</p></div></div>
-    <div class="tools">
-      <button id="setB">Atur anggaran</button>
-      <button id="exp">Ekspor CSV (tanpa enkripsi)</button>
-      <button id="bak">Backup data</button>
-      <label>Pulihkan / impor<input id="imp" type="file" accept=".json,.csv,application/json,text/csv" hidden></label>
-    </div>
     <p class="note" id="store">Menyiapkan penyimpanan…</p>
   </section>
 </main>
@@ -865,7 +865,6 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
     <h2>Aset & utang <span id="aCnt"></span></h2>
     <div id="aList" class="alist"></div>
     <button type="button" class="addA" id="aAdd">+ Tambah aset atau utang</button>
-    <p class="note">Kas dihitung otomatis: saldo awal + semua pemasukan − semua pengeluaran. Aset lain (tabungan, emas, investasi, kendaraan) dan utang diisi manual, ubah nilainya kapan saja.</p>
   </section>
 </main>
 
@@ -875,7 +874,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
       <button type="button" data-p="bulan" class="on">Bulan ini</button><button type="button" data-p="lalu">Bulan lalu</button><button type="button" data-p="3">3 bulan</button><button type="button" data-p="6">6 bulan</button><button type="button" data-p="tahun">Tahun ini</button><button type="button" data-p="12">12 bulan</button><button type="button" data-p="all">Semua</button>
     </div>
     <div class="drange"><label>Dari<input type="date" id="dFrom"></label><span aria-hidden="true">s.d.</span><label>Sampai<input type="date" id="dTo"></label></div>
-    <p class="dnote" id="dNote"></p>
+    
   </section>
   <section class="dgrid" id="dGrid" aria-label="Pilih pos"></section>
   <section class="sec" id="dDet">
@@ -955,7 +954,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
     <div class="mk" id="mk"></div>
     <div id="inv" class="advs"></div>
     <details class="src"><summary>Sumber data pasar & statistik</summary><ul id="srcList"></ul></details>
-    <p class="note">Bukan nasihat keuangan berlisensi. Angka pasar adalah cuplikan pada tanggal tertera dan diperbarui saat aplikasi online. Peringkat “top %” adalah perkiraan kasar dari statistik nasional, bukan data pribadi siapa pun.</p>
+    <p class="note">Bukan nasihat keuangan berlisensi.</p>
   </section>
 </main>
 </div>
@@ -985,7 +984,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
       <label><span class="lbl">Tanggal</span><input id="date" type="date"></label>
       <label><span class="lbl">Catatan</span><input id="note" maxlength="80" placeholder="mis. makan siang" autocomplete="off"></label>
     </div>
-    <label class="rep"><input type="checkbox" id="rep"><svg><use href="#i-repeat"/></svg><span><b>Ulangi tiap bulan</b><small id="repS">Dicatat otomatis setiap bulan di tanggal yang sama</small></span></label>
+    <label class="rep"><input type="checkbox" id="rep"><svg><use href="#i-repeat"/></svg><span><b>Ulangi tiap bulan</b></span></label>
     <div class="att" id="att" hidden><img id="attImg" alt="Foto bukti"><span id="attTxt">Foto bukti terlampir</span><button type="button" id="attStar" aria-pressed="false" title="Tandai penting">☆</button><button type="button" id="attView">Lihat</button><button type="button" id="attDel">Lepas</button></div>
     <div class="err" id="err"></div>
     <div class="acts"><button type="button" class="cancel" id="cancel">Batal</button><button type="button" class="del" id="del" hidden>Hapus</button><button type="submit" class="save">Simpan</button></div>
@@ -996,7 +995,6 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
   <form class="sheet" id="formB" novalidate>
     <div class="grab"></div>
     <h2 id="bT" style="margin-bottom:6px">Anggaran bulanan</h2>
-    <p class="note" style="margin:0">Batas pengeluaran per bulan. Kosongkan untuk mematikan.</p>
     <label class="amt"><span>Rp</span><input id="bAmt" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Anggaran"></label>
     <div class="acts"><button type="button" class="cancel" id="bCancel">Batal</button><button type="submit" class="save">Simpan</button></div>
   </form>
@@ -1040,7 +1038,6 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
       <b>Simpan foto bukti</b>
       <div class="seg3" id="pKeep"><button type="button" data-k="forever">Selamanya</button><button type="button" data-k="12">12 bulan<small>yang penting aman</small></button><button type="button" data-k="none">Tidak simpan<small>data saja</small></button></div>
       <button type="button" class="cancel" id="pClean" style="width:100%;margin-top:10px">Bersihkan foto lebih dari 12 bulan</button>
-      <p class="note">Foto dikompres otomatis (±60–100 KB) agar hemat, tetap terbaca. Bukti transfer bisa memuat nama & nomor rekening: foto hanya tersimpan di akunmu dan bisa dihapus kapan saja. Tandai ☆ Penting untuk garansi, pajak atau reimburse supaya tidak ikut dibersihkan.</p>
     </div>
   </div>
 </div>
@@ -1049,14 +1046,13 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
   <div class="sheet tall">
     <div class="grab"></div>
     <div class="pHead"><h2 id="fhT">Catat tanpa buka aplikasi</h2><button type="button" class="cancel" id="fhX">Tutup</button></div>
-    <p class="note" style="margin:0 0 10px">Catatan dari Catat Kilat dikunci dengan enkripsi satu arah: bisa ditulis tanpa PIN, tapi hanya bisa dibaca setelah kamu membuka aplikasi. Begitu dibuka, catatan masuk dan Total aset otomatis menyesuaikan.</p>
     <div class="dchips" id="fhTabs"><button type="button" data-p="ios" class="on">iPhone / iPad</button><button type="button" data-p="and">Android</button><button type="button" data-p="win">Windows</button></div>
     <div class="fhBody" data-p="ios"><ol>
       <li>Pastikan Keuanganku sudah ditambahkan ke Layar Utama, lalu taruh ikonnya di halaman pertama atau Dock.</li>
       <li>Ketuk ikon Keuanganku: <b>langsung muncul keypad Catat Kilat</b>, tanpa PIN. Ketik angka, pilih kategori, Simpan. Selesai dalam 3 detik.</li>
       <li>Mau lihat data? Ketuk <b>Buka aplikasi ›</b>, lalu masukkan PIN.</li>
       <li><b>Resi m-banking:</b> screenshot resinya, buka Keuanganku, lalu ketuk <b>📷 Dari screenshot</b>. Nominal dan keterangan dibaca otomatis, tinggal Simpan.</li>
-    </ol><p class="note">Widget Layar Utama dan Siri untuk iPhone baru bisa tersedia di versi App Store nanti. Aplikasi web di iPhone belum boleh membuat widget.</p></div>
+    </ol></div>
     <div class="fhBody" data-p="and" hidden><ol>
       <li><b>Tekan lama</b> ikon Keuanganku, lalu pilih <b>Catat pengeluaran</b> atau <b>Catat pemasukan</b>. Langsung ke keypad, tanpa PIN.</li>
       <li>Supaya lebih cepat lagi: tekan lama ikon, lalu <b>seret</b> pilihan “Catat pengeluaran” ke Layar Utama. Kamu dapat tombol khusus seperti widget.</li>
@@ -1075,7 +1071,6 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
   <div class="sheet">
     <div class="grab"></div>
     <h2 id="rT">Transaksi rutin</h2>
-    <p class="note" style="margin:0 0 10px">Dicatat otomatis tiap bulan. Hapus di sini untuk berhenti; catatan yang sudah ada tidak ikut terhapus.</p>
     <div class="dlist" id="rList"></div>
     <div class="acts"><button type="button" class="save" id="rX">Selesai</button></div>
   </div>
@@ -1125,10 +1120,21 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
 <div class="ov" id="ovSec" role="dialog" aria-modal="true" aria-labelledby="secT">
   <div class="sheet tall">
     <div class="grab"></div>
-    <div class="pHead"><h2 id="secT">Privasi & keamanan</h2><button type="button" class="cancel" id="secX">Tutup</button></div>
-    <div class="secHero"><div class="secCeli" id="secCeli"></div><div><b id="secScore"></b><span id="secScoreS"></span></div></div>
+    <div class="pHead"><h2 id="secT">Pengaturan</h2><button type="button" class="cancel" id="secX">Tutup</button></div>
+    <div class="tgrid">
+      <button type="button" id="quickBtn"><i>⚡</i>Mode Cepat</button>
+      <button type="button" id="setB"><i>🎯</i>Anggaran</button>
+      <button type="button" id="galBtn"><i>📎</i><span id="galT">Galeri bukti</span></button>
+      <button type="button" id="flHelpBtn"><i>📲</i>Pintasan</button>
+      <button type="button" id="thBtn"><i>🎨</i>Tema</button>
+      <button type="button" id="bak"><i>💾</i>Backup</button>
+      <label><i>📂</i>Pulihkan<input id="imp" type="file" accept=".json,.csv,application/json,text/csv" hidden></label>
+      <button type="button" id="exp"><i>📄</i>Ekspor CSV</button>
+      <button type="button" id="rutinBtn" hidden><i>🔁</i><span id="rutinT"></span></button>
+    </div>
+    <h3 class="secH">Keamanan</h3>
     <div class="secList" id="secList"></div>
-    <details class="src secPol" open><summary>Kebijakan privasi singkat</summary>
+    <details class="src secPol"><summary>Kebijakan privasi</summary>
       <ul>
         <li><b>Hanya kamu yang tahu keuanganmu.</b> Semua data tersimpan di perangkatmu sendiri. Tidak ada server, tidak ada akun, dan pembuat aplikasi tidak bisa melihat apa pun.</li>
         <li><b>Terenkripsi AES-256-GCM.</b> Kuncinya hanya bisa dibuka dengan kata sandimu, PIN-mu, atau kode pemulihanmu. Ketiganya tidak pernah disimpan atau dikirim ke mana pun.</li>
@@ -1249,7 +1255,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
   <div class="sheet">
     <div class="grab"></div>
     <h2 id="kT" style="margin-bottom:6px">Backup 1 ketuk</h2>
-    <p class="note" style="margin:0 0 10px">Datamu hanya ada di perangkat ini. Backup dikunci dengan brankasmu, jadi <b>tanpa kata sandi baru</b>: untuk memulihkan cukup kata sandi atau kode pemulihanmu. Simpan filenya di iCloud Drive, Google Drive atau flashdisk.</p>
+    <p class="note" style="margin:0 0 10px">Buka kembali dengan kata sandi atau kode pemulihanmu.</p>
     <label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="bakPh" checked style="width:22px;height:22px"> Sertakan foto bukti <span class="note" id="bakSz" style="margin:0"></span></label>
     <label hidden><input type="checkbox" id="bakEnc" checked></label><div id="bakPw" hidden><input id="bakP1" type="password"><input id="bakP2" type="password"></div>
     <div class="err" id="bakErr"></div>
@@ -1272,7 +1278,6 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
       <label><span class="lbl">Cicilan / bulan</span><input id="aCic" inputmode="numeric" placeholder="Rp0" autocomplete="off"></label>
       <label><span class="lbl">Bunga % / tahun</span><input id="aRate" inputmode="decimal" placeholder="mis. 24" autocomplete="off"></label>
     </div>
-    <p class="note" id="debtN" hidden style="margin-top:6px">Isi cicilan dan bunga supaya saran urutan pelunasan lebih tepat. Kosongkan bila tidak tahu.</p>
     <div class="err" id="aErr"></div>
     <div class="acts"><button type="button" class="cancel" id="aCancel">Batal</button><button type="button" class="del" id="aDel" hidden>Hapus</button><button type="button" class="paid" id="aPaid" hidden>Lunas!</button><button type="submit" class="save">Simpan</button></div>
   </form>
@@ -1282,7 +1287,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
   <form class="sheet" id="formKas" novalidate>
     <div class="grab"></div>
     <h2 id="kasT" style="margin-bottom:6px">Saldo awal kas</h2>
-    <p class="note" style="margin:0">Uang tunai/kas yang Anda punya sebelum mulai mencatat. Ketuk ± untuk nilai minus.</p>
+    <p class="note" style="margin:0">Ketuk ± untuk nilai minus.</p>
     <label class="amt"><span id="kasSign" style="cursor:pointer">Rp</span><input id="kasVal" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Saldo awal"></label>
     <button type="button" id="kasNeg" class="pasteBtn" style="min-height:40px">± Jadikan minus</button>
     <div class="acts"><button type="button" class="cancel" id="kasX">Batal</button><button type="submit" class="save">Simpan</button></div>

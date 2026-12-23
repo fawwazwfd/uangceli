@@ -6,7 +6,7 @@ const $ = i => document.getElementById(i);
 const MON = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const HARI = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 const CATS = {
-  out: [["makan","Makan & minum","#f7e463"],["transport","Transportasi","#4fc1c6"],["belanja","Belanja","#ff9f7a"],["tagihan","Tagihan & pulsa","#8fa2ff"],["rumah","Rumah","#c6a4ff"],["kesehatan","Kesehatan","#7be0a8"],["hiburan","Hiburan","#ff7ab8"],["pendidikan","Pendidikan","#ffd08a"],["sedekah","Sedekah & zakat","#a8f0f2"],["lain","Lainnya","#b9c1e6"]],
+  out: [["makan","Makan & minum","#f7e463"],["transport","Transportasi","#4fc1c6"],["belanja","Belanja umum","#ff9f7a"],["tagihan","Tagihan & pulsa","#8fa2ff"],["rumah","Rumah","#c6a4ff"],["kesehatan","Kesehatan","#7be0a8"],["hiburan","Hiburan","#ff7ab8"],["pendidikan","Pendidikan","#ffd08a"],["sedekah","Sedekah & zakat","#a8f0f2"],["lain","Lainnya","#b9c1e6"]],
   in: [["gaji","Gaji","#4fc1c6"],["usaha","Usaha","#f7e463"],["konten","Konten & iklan","#ff9f7a"],["bonus","Bonus","#8fa2ff"],["hadiah","Hadiah","#ff7ab8"],["lainin","Lainnya","#b9c1e6"]]
 };
 const ICON = { makan: "makan", transport: "transport", belanja: "belanja", tagihan: "tagihan", rumah: "rumah", kesehatan: "kesehatan", hiburan: "hiburan", pendidikan: "pendidikan", sedekah: "sedekah", lain: "dots", gaji: "gaji", usaha: "usaha", konten: "konten", bonus: "gift", hadiah: "gift", lainin: "dots",
@@ -99,7 +99,7 @@ function render() {
   if (budget > 0) {
     const p = Math.min(100, tout / budget * 100), left = budget - tout;
     b.innerHTML = `<div class="row"><span>${left >= 0 ? "Sisa anggaran " + esc(rp(left)) : "Lewat anggaran " + esc(rp(-left))}</span><span>${Math.round(tout / budget * 100)}% dari ${esc(rpS(budget))}</span></div><div class="track"><i class="${left < 0 ? "over" : ""}" style="width:${p}%"></i></div>`;
-  } else b.innerHTML = `<button type="button" data-act="budget">Pasang anggaran bulanan</button>`;
+  } else b.innerHTML = "";
 
   const mx = Math.max(1, ...daily), td = isNow ? now.getDate() : -1;
   $("days").innerHTML = daily.map((v, i) => `<i class="${v ? "has" : ""}${i + 1 === td ? " today" : ""}" style="height:${v ? Math.max(6, v / mx * 100) : 2}%"></i>`).join("");
@@ -184,9 +184,9 @@ function renderAset() {
 let aEdit = null, aKind = "aset", aType = "bank", selM = null;
 function setAKind(k) {
   aKind = k; for (const b of document.querySelectorAll("#aSeg button")) b.classList.toggle("on", b.dataset.k === k);
-  $("debtF").hidden = $("debtN").hidden = k !== "utang";
+  $("debtF").hidden = k !== "utang";
   if (!KMAP[aType] || KMAP[aType].k !== k) aType = AKIND[k][0][0];
-  $("aChips").innerHTML = AKIND[k].map(([id, nm, c]) => `<button type="button" data-a="${id}" class="${id === aType ? "on" : ""}"><i style="background:${c}">${ico(id)}</i>${esc(nm)}</button>`).join("");
+  $("aChips").innerHTML = pickHTML(AKIND[k], aType, "Jenis");
 }
 function openAsset(id) {
   aEdit = id || null; const a = id ? assets.get(id) : null;
@@ -290,7 +290,7 @@ function renderDia() {
   $("dFrom").value = F; $("dTo").value = T;
   for (const b of $("dPre").children) b.classList.toggle("on", b.dataset.p === dia.pre);
   const nDays = Math.round((new Date(T) - new Date(F)) / 864e5) + 1;
-  $("dNote").textContent = `${fmtDate(F)} – ${fmtDate(T)} (${nDays} hari). Pemasukan & pengeluaran dijumlah dalam rentang ini; aset & investasi dihitung posisinya per ${fmtDate(T)}.`;
+
   // kartu ringkas
   $("dGrid").innerHTML = Object.keys(POS).map(k => {
     const d = posData(k, [], F, T), P = POS[k];
@@ -515,7 +515,7 @@ function renderPlan() {
     return `<button type="button" class="goal" data-gid="${esc(g.id)}"><div class="dot" style="background:${G.c}">${ico(g.type)}</div><div class="t">${esc(g.name || G.nm)}</div><div class="m">${c.done ? "Siap ✓" : esc(rpS(c.pm)) + "/bln"}<small>${esc(MON[m - 1].slice(0, 3))} ${y}${a != null ? " · usia " + (a + y - new Date().getFullYear()) : ""}</small></div><div class="s">Hari ini ${esc(rpS(g.cost))} → nanti ±${esc(rpS(c.fv))}</div><div class="pg"><i style="width:${Math.max(2, c.prog * 100)}%;background:${G.c}"></i></div><div class="ins">Simpan di ${esc(c.ins)} (±${String(c.r.toFixed(1)).replace(".", ",")}%/th) · terkumpul ${esc(rpS(g.saved || 0))}</div></button>`; }).join("");
   $("gList").hidden = !gs.length;
   $("gTpl").innerHTML = GOALT.filter(([id]) => id !== "glain" && !goals.some(g => g.type === id)).slice(0, 6).map(([id, nm]) => `<button type="button" data-t="${id}">+ ${esc(nm)}</button>`).join("");
-  $("ffNote").textContent = `Asumsi: imbal hasil ${ffRet}%/th, inflasi ${String((I.infl * 100).toFixed(1)).replace(".", ",")}%/th, tabungan naik mengikuti inflasi, bebas finansial = aset investasi 25× pengeluaran setahun (aturan 4%). Aset investasi = kas, tabungan, e-wallet, emas, investasi dikurangi utang konsumtif; rumah & kendaraan tidak dihitung. Rencana besar dikurangkan pada tahunnya. Ini simulasi, bukan nasihat keuangan berlisensi.`;
+  $("ffNote").textContent = "Perkiraan, bukan nasihat keuangan.";
 }
 function renderAge() {
   const A = ageCompare(); $("ageSec").hidden = !A; if (!A) return;
@@ -530,7 +530,7 @@ function renderAge() {
   if (A.n) h += card("Pemasukan vs pekerja " + (profile && profile.sex === "m" ? "pria " : profile && profile.sex === "f" ? "wanita " : "") + "seusiamu", topTxt(A.n.p), A.n.p, "Median ±" + rpS(A.n.med) + "/bln", "Rata-rata ±" + rpS(A.n.mean) + "/bln", "kamu " + rpS(A.inc) + "/bln");
   if (A.multiple != null && A.a >= 25) { const tgt = A.bench, m = A.multiple, pc = tgt > 0 ? Math.min(100, m / tgt * 100) : 100;
     h += `<div class="ageC"><div class="h"><span>Patokan umum usia ${A.a}</span><span>target ${String(tgt.toFixed(1)).replace(".", ",")}× pemasukan setahun</span></div><div class="v">${m >= tgt ? "Sesuai patokan ✓" : String(Math.max(0, m).toFixed(1)).replace(".", ",") + "× dari " + String(tgt.toFixed(1)).replace(".", ",") + "×"}</div><div class="scale" style="background:#ffffff14"><i style="left:${Math.max(1, pc)}%"></i></div><div class="f"><span>Usia 30: 1× · 40: 3× · 50: 6× · 60: 8×</span><span>${esc(rpS(tgt * A.inc * 12))}</span></div></div>`; }
-  $("ageCards").innerHTML = h + `<p class="note" style="margin:2px 2px 0">Perkiraan dari statistik nasional (BPS untuk upah; pola umum untuk kekayaan per usia). Bukan data pribadi siapa pun.</p>`;
+  $("ageCards").innerHTML = h;
 }
 function ageAdvice() {
   const a = ageNow(); if (a == null || !tx.size) return null;
@@ -644,15 +644,15 @@ $("onbF").addEventListener("submit", async e => {
   if (onbSteps.length > 1) { notifShown = false; maybeNotify(); affirm("Siap! Ayo mulai catat hari ini", "Ketik cepat di atas, mis. “kopi 25rb”. Aku akan menyemangatimu.", "y"); }
 });
 $("ageBtn").onclick = () => showOnb("age");
-$("thBtn").onclick = () => showOnb("theme");
+$("thBtn").onclick = () => { $("ovSec").classList.remove("on"); showOnb("theme"); };
 
 $("ffRet").addEventListener("click", e => { const b = e.target.closest("button[data-r]"); if (!b) return; ffRet = +b.dataset.r; renderPlan(); DB.setMeta("ffRet", ffRet).catch(() => {}); });
 
 /* ---- lembar rencana ---- */
 function setGType(t, setCost) {
   gType = t; const G = GMAP[t];
-  $("gChips").innerHTML = GOALT.map(([id, nm, c]) => `<button type="button" data-g="${id}" class="${id === t ? "on" : ""}"><i style="background:${c}">${ico(id)}</i>${esc(nm)}</button>`).join("");
-  $("gHint").textContent = `Contoh: ${rpS(G.cost)}. Kenaikan harga diasumsikan ${G.inf}%/th${t === "nikah" ? " (kisaran 2026: intimate Rp150–250 jt)" : t === "anak" ? " (biaya pendidikan naik lebih cepat dari inflasi umum)" : ""}.`;
+  $("gChips").innerHTML = pickHTML(GOALT, t, "Jenis");
+  $("gHint").textContent = "";
   if (setCost && !digits($("gCost").value)) $("gCost").placeholder = G.cost.toLocaleString("id-ID");
   if (setCost) $("gName").placeholder = G.nm;
 }
@@ -667,7 +667,7 @@ function openGoal(id, type) {
   $("gDel").hidden = !g; $("gErr").textContent = ""; $("ovG").classList.add("on");
   if (!g) setTimeout(() => $("gCost").focus(), 60);
 }
-$("gChips").addEventListener("click", e => { const b = e.target.closest("button[data-g]"); if (b) setGType(b.dataset.g, true); });
+$("gChips").addEventListener("change", e => setGType(e.target.value, true));
 for (const id of ["gCost", "gSaved"]) $(id).addEventListener("input", () => fmtIn($(id)));
 $("gAdd").onclick = () => openGoal();
 $("gTpl").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) openGoal(null, b.dataset.t); });
@@ -799,7 +799,7 @@ function renderRutin() {
   $("rutinBtn").hidden = !recur.length; $("rutinT").textContent = recur.length + " transaksi rutin" + (tot ? " · " + rpS(tot) + "/bln keluar" : "");
   $("rList").innerHTML = recur.length ? recur.map(r => { const c = CMAP[r.cat] || CMAP.lain; return `<div class="tx"><div class="dot" style="background:${c.c}">${ico(r.cat)}</div><div><div class="t">${esc(r.note || c.nm)}</div><div class="s">tiap tanggal ${r.day} · ${esc(c.nm)}</div></div><div style="display:flex;align-items:center;gap:8px"><b class="a ${r.type}">${r.type === "in" ? "+" : "−"}${esc(rpS(r.amount))}</b><button type="button" class="cancel" data-rdel="${esc(r.id)}" style="min-height:36px;padding:0 10px">Hapus</button></div></div>`; }).join("") : `<div class="empty">Belum ada. Centang “Ulangi tiap bulan” saat mencatat gaji, kost, cicilan atau langganan.</div>`;
 }
-$("rutinBtn").onclick = () => { renderRutin(); $("ovR").classList.add("on"); };
+$("rutinBtn").onclick = () => { $("ovSec").classList.remove("on"); renderRutin(); $("ovR").classList.add("on"); };
 $("rX").onclick = () => $("ovR").classList.remove("on");
 $("ovR").addEventListener("click", e => { if (e.target === $("ovR")) $("ovR").classList.remove("on"); const b = e.target.closest("[data-rdel]"); if (b) { recur = recur.filter(r => r.id !== b.dataset.rdel); saveRecur(); renderRutin(); render(); toast("Transaksi rutin dihentikan"); } });
 
@@ -1087,7 +1087,7 @@ function showViewer(r) {
   $("viewer").classList.add("on");
 }
 async function setKeep(r, v) { const n = Object.assign({}, r, { keep: v || undefined }); if (!v) delete n.keep; await put(n); for (const x of tx.values()) if (r.photoId && x.photoId === r.photoId && x.id !== r.id) { const y = Object.assign({}, x); if (v) y.keep = true; else delete y.keep; await put(y); } return n; }
-$("galBtn").onclick = openGal;
+$("galBtn").onclick = () => { $("ovSec").classList.remove("on"); openGal(); };
 $("pX").onclick = closeGal;
 $("ovP").addEventListener("click", e => { if (e.target === $("ovP")) closeGal(); });
 $("pQ").addEventListener("input", () => renderGal());
@@ -1380,22 +1380,15 @@ setInterval(() => { if (VAULT.unlocked() && Date.now() - lastAct > autoLock * 60
 renderSec = function () {
   if (!$("ovSec").classList.contains("on")) return;
   const days = lastBackupAt ? Math.floor((Date.now() - lastBackupAt) / 864e5) : null, bakOk = days !== null && days <= 7;
+  const inst = isStandaloneMode() || inIframe;
   const items = [
-    [true, "Hanya di perangkat ini", "Tanpa server dan tanpa akun. Datamu tidak pernah dikirim ke mana pun, termasuk ke pembuat aplikasi.", ""],
-    [true, "Terenkripsi AES-256", "Semua catatan, aset, rencana dan foto dienkripsi dengan kata sandimu (PBKDF2, 600.000 putaran).", `<button type="button" data-s="pass">Ubah kata sandi</button>`],
-    [true, "Koneksi keluar diblokir", "Aplikasi secara teknis dilarang mengirim data ke internet (Content Security Policy). Tanpa iklan, pelacak, atau AI di server.", ""],
-    [VAULT.hasPin(), "PIN buka cepat", VAULT.hasPin() ? "Aktif. Salah 5 kali = PIN dinonaktifkan, wajib kata sandi." : "Buka dengan 6 angka, tanpa mengetik kata sandi setiap kali.", VAULT.hasPin() ? `<button type="button" data-s="vpin">Ganti</button><button type="button" data-s="vpinoff">Matikan</button>` : `<button type="button" class="pri" data-s="vpin">Pasang PIN</button>`],
-    [true, "Kode pemulihan", "Untuk membuka datamu kalau lupa kata sandi. Simpan di tempat rahasia; hanya kamu yang memegangnya.", `<button type="button" data-s="vrec">Buat kode baru</button>`],
-    [true, "Kunci otomatis", `Terkunci setelah ${autoLock} menit tidak dipakai atau saat ditinggal.`, `<select id="lockMin" aria-label="Kunci otomatis">${[1, 5, 15].map(m => `<option value="${m}"${m === autoLock ? " selected" : ""}>${m} mnt</option>`).join("")}</select><button type="button" data-s="lock">Kunci sekarang</button>`],
-    [true, "Mode privasi", PRIV ? "Nominal disembunyikan (Rp•••••)." : "Sembunyikan nominal saat di tempat umum (ikon mata di atas).", `<button type="button" data-s="priv">${PRIV ? "Tampilkan" : "Sembunyikan"}</button>`],
-    [isStandaloneMode() || inIframe, "Terpasang & penyimpanan permanen", isStandaloneMode() ? (persisted === false ? "Terpasang. Browser belum memberi izin penyimpanan permanen; rutin backup ya." : "Terpasang sebagai aplikasi; data tidak dihapus otomatis oleh browser.") : inIframe ? "Mode pratinjau." : "Masih di browser: data bisa terhapus otomatis. Pasang ke layar utama.", isStandaloneMode() || inIframe ? "" : `<button type="button" class="pri" data-s="inst">Cara pasang</button>`],
-    [bakOk, "Backup 1 ketuk", days === null ? "Belum pernah. Kalau HP hilang atau rusak, data tanpa backup tidak bisa dikembalikan." : `Terakhir ${days === 0 ? "hari ini" : days + " hari lalu"}.${bakOk ? "" : " Sebaiknya backup tiap minggu."}`, `<button type="button" class="${bakOk ? "" : "pri"}" data-s="bak">Buat backup</button>`]];
-  const okN = items.filter(x => x[0]).length;
-  $("secCeli").innerHTML = celi(okN === items.length ? "cheer" : "smile");
-  const need = items.filter(x => !x[0] && x[1] !== "PIN buka cepat");
-  $("secScore").textContent = !need.length ? "Perlindungan maksimal" : "Hampir maksimal";
-  $("secScoreS").textContent = !need.length ? "Hanya kamu yang tahu keuanganmu." : "Tinggal buat backup terenkripsi.";
-  $("secList").innerHTML = items.map(([ok, t, d, bts]) => `<div class="sec1"><div class="ic2 ${ok ? "ok" : "no"}">${ok ? "✓" : "!"}</div><b>${esc(t)}</b><div class="bts">${bts}</div><span>${esc(d)}</span></div>`).join("");
+    ["Kata sandi", "", `<button type="button" data-s="pass">Ubah</button>`],
+    ["PIN", VAULT.hasPin() ? "Aktif" : "Belum", VAULT.hasPin() ? `<button type="button" data-s="vpin">Ganti</button><button type="button" data-s="vpinoff">Matikan</button>` : `<button type="button" class="pri" data-s="vpin">Pasang</button>`],
+    ["Kode pemulihan", "", `<button type="button" data-s="vrec">Buat baru</button>`],
+    ["Kunci otomatis", "", `<select id="lockMin" aria-label="Kunci otomatis">${[1, 5, 15].map(m => `<option value="${m}"${m === autoLock ? " selected" : ""}>${m} mnt</option>`).join("")}</select><button type="button" data-s="lock">Kunci</button>`],
+    ["Backup", days === null ? "Belum pernah" : days === 0 ? "Hari ini" : days + " hari lalu", `<button type="button" class="${bakOk ? "" : "pri"}" data-s="bak">Backup</button>`]];
+  if (!inst) items.push(["Pasang di layar utama", "Belum", `<button type="button" class="pri" data-s="inst">Cara pasang</button>`]);
+  $("secList").innerHTML = items.map(([t, d, bts]) => `<div class="sec1 slim"><b>${esc(t)}${d ? ` <small>${esc(d)}</small>` : ""}</b><div class="bts">${bts}</div></div>`).join("");
   const lm = $("lockMin"); if (lm) lm.onchange = () => { autoLock = +lm.value; try { localStorage.setItem("kLockMin", autoLock); } catch (e) {} renderSec(); };
 };
 $("ovSec").addEventListener("click", async e => {
@@ -1484,7 +1477,7 @@ $("qGo").onclick = () => {
 $("qFull").onclick = hideQuick;
 $("qPhoto").onclick = () => { hideQuick(); openSheet(null, false); $("photo").click(); };
 $("qKeep").onchange = () => { try { localStorage.setItem("kQuick", $("qKeep").checked ? "1" : "0"); } catch (e) {} toast($("qKeep").checked ? "Aplikasi akan dibuka dengan Mode Cepat" : "Aplikasi akan dibuka dengan tampilan lengkap"); };
-$("quickBtn").onclick = showQuick;
+$("quickBtn").onclick = () => { $("ovSec").classList.remove("on"); showQuick(); };
 document.addEventListener("keydown", e => { if ($("qmode").hidden || !$("lock").hidden || document.activeElement === $("qNote")) return; if (/^\d$/.test(e.key)) { qs.amt = (qs.amt + e.key).replace(/^0+/, "").slice(0, 12); renderQuick(); } else if (e.key === "Backspace") { qs.amt = qs.amt.slice(0, -1); renderQuick(); } else if (e.key === "Enter") $("qGo").click(); });
 /* ================= Catat Kilat: catat tanpa membuka kunci =================
    Kotak masuk terenkripsi satu arah: catatan dikunci dengan kunci publik (ECDH P-256),
@@ -1532,7 +1525,7 @@ $("flGo").onclick = async () => {
 $("flOpen").onclick = () => { $("flash").hidden = true; flashN = 0; if (VAULT.unlocked()) { $("lock").hidden = true; } };
 $("lockFlash").onclick = () => showFlash();
 $("flKeep").onchange = () => { try { localStorage.setItem("kFlash", $("flKeep").checked ? "1" : "0"); } catch (e) {} };
-$("flHelpBtn").onclick = () => $("ovFH").classList.add("on");
+$("flHelpBtn").onclick = () => { $("ovSec").classList.remove("on"); $("ovFH").classList.add("on"); };
 $("fhX").onclick = () => $("ovFH").classList.remove("on");
 $("ovFH").addEventListener("click", e => { if (e.target === $("ovFH")) $("ovFH").classList.remove("on"); const b = e.target.closest("#fhTabs button"); if (b) { for (const x of $("fhTabs").children) x.classList.toggle("on", x === b); for (const d of document.querySelectorAll(".fhBody")) d.hidden = d.dataset.p !== b.dataset.p; } });
 async function drainInbox() {
@@ -1824,13 +1817,17 @@ const ERRTXT = c => ({ not_granted: "Izin untuk Celi belum diberikan.", sampling
 let edit = null, ttype = "out", tcat = "makan";
 let photoBlob = null, photoChanged = false, photoUrl = null;
 
+function pickHTML(list, cur, lbl) {
+  const c = list.find(x => x[0] === cur) || list[0];
+  return `<label class="pick"><i style="background:${c[2]}">${ico(c[0])}</i><select aria-label="${lbl}">${list.map(([id, nm]) => `<option value="${id}"${id === c[0] ? " selected" : ""}>${esc(nm)}</option>`).join("")}</select><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></label>`;
+}
 function setType(t) {
   ttype = t;
   for (const b of document.querySelectorAll(".seg button")) b.classList.toggle("on", b.dataset.t === t);
   if (!CMAP[tcat] || CMAP[tcat].t !== t) tcat = CATS[t][0][0];
-  $("chips").innerHTML = CATS[t].map(([id, nm, c]) => `<button type="button" data-c="${id}" class="${id === tcat ? "on" : ""}"><i style="background:${c}">${ico(id)}</i>${esc(nm)}</button>`).join("");
+  $("chips").innerHTML = pickHTML(CATS[t], tcat, "Kategori");
 }
-$("quick").innerHTML = [10000, 25000, 50000, 100000, 500000].map(v => `<button type="button" data-q="${v}">+${rpS(v)}</button>`).join("");
+$("quick").innerHTML = [10000, 50000, 100000, 500000].map(v => `<button type="button" data-q="${v}">+${rpS(v)}</button>`).join("");
 
 function showAttach() {
   if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = null; }
@@ -1841,7 +1838,7 @@ async function openSheet(id, focus = true) {
   edit = id || null; const r = id ? tx.get(id) : null;
   $("shT").textContent = r ? "Ubah transaksi" : "Tambah transaksi";
   $("del").hidden = !r; $("err").textContent = ""; resetScan(); $("paste").hidden = true;
-  tcat = r ? r.cat : "makan";
+  tcat = r ? r.cat : "belanja";
   setType(r ? r.type : "out");
   $("amount").value = r ? r.amount.toLocaleString("id-ID") : "";
   $("note").value = r ? r.note || "" : "";
@@ -2129,12 +2126,12 @@ for (const id of ["ov", "ovB", "ovK"]) $(id).addEventListener("click", e => { if
 $("bCancel").onclick = () => $("ovB").classList.remove("on");
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeSheet(); if ($("ovP").classList.contains("on") && !$("viewer").classList.contains("on")) closeGal(); $("ovB").classList.remove("on"); $("ovK").classList.remove("on"); $("viewer").classList.remove("on"); $("ovA").classList.remove("on"); $("ovKas").classList.remove("on"); } });
 document.querySelector(".seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setType(b.dataset.t); });
-$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { tcat = b.dataset.c; setType(ttype); } });
+$("chips").addEventListener("change", e => { tcat = e.target.value; setType(ttype); });
 $("quick").addEventListener("click", e => { const b = e.target.closest("button"); if (b) $("amount").value = (digits($("amount").value) + +b.dataset.q).toLocaleString("id-ID"); });
 $("amount").addEventListener("input", e => fmtIn(e.target));
 $("bAmt").addEventListener("input", e => fmtIn(e.target));
 $("list").addEventListener("click", e => { const b = e.target.closest(".tx"); if (b) openSheet(b.dataset.id); });
-$("budget").addEventListener("click", e => { if (e.target.closest("[data-act=budget]")) openBudget(); });
+$("budget").addEventListener("click", () => { if (budget > 0) openBudget(); });
 $("q").addEventListener("input", render); $("ft").addEventListener("change", render);
 $("photo").addEventListener("change", e => { const fs = e.target.files; if (fs && fs.length) scanFiles(fs); });
 $("pasteOpen").onclick = () => { $("paste").hidden = !$("paste").hidden; if (!$("paste").hidden) $("pasteTxt").focus(); };
@@ -2190,7 +2187,7 @@ $("del").onclick = async () => {
 };
 $("toastB").onclick = () => { if (undo) undo(); undo = null; $("toast").classList.remove("on"); };
 $("formB").addEventListener("submit", async e => { e.preventDefault(); budget = digits($("bAmt").value); render(); $("ovB").classList.remove("on"); try { await DB.setMeta("budget", budget); } catch (er) {} toast("Anggaran disimpan"); });
-$("setB").onclick = openBudget;
+$("setB").onclick = () => { $("ovSec").classList.remove("on"); openBudget(); };
 document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) setView(b.dataset.v); });
 $("aAdd").onclick = () => openAsset();
 $("aList").addEventListener("click", e => { const b = e.target.closest(".asset"); if (!b) return; if (b.dataset.kas) openKas(); else openAsset(b.dataset.aid); });
@@ -2198,7 +2195,7 @@ $("kSet").onclick = openKas;
 $("notifX").onclick = () => { $("notif").hidden = true; };
 $("mbars").addEventListener("click", e => { const b = e.target.closest(".m"); if (b) { selM = +b.dataset.m; renderAset(); } });
 $("aSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setAKind(b.dataset.k); });
-$("aChips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { aType = b.dataset.a; setAKind(aKind); } });
+$("aChips").addEventListener("change", e => { aType = e.target.value; setAKind(aKind); });
 $("aVal").addEventListener("input", e => fmtIn(e.target));
 $("aCic").addEventListener("input", e => fmtIn(e.target));
 $("kasVal").addEventListener("input", e => fmtIn(e.target));
@@ -2223,10 +2220,10 @@ $("aPaid").onclick = () => { const id = aEdit, a = assets.get(id); if (!a) retur
   celebrate({ k: "Utang lunas", t: (a.name || (KMAP[a.type] || {}).nm || "Utang") + " lunas!", p: `${rpS(a.value)} beban hilang dari pundakmu${a.monthly ? `, dan ${rpS(a.monthly)}/bln kini bebas untuk menabung` : ""}. Bangga sama kamu!`, ic: "shield" }); if (msGot && !msGot.includes("debt1")) { msGot.push("debt1"); DB.setMeta("ms", msGot).catch(() => {}); } };
 $("aDel").onclick = async () => { const id = aEdit, a = assets.get(id); if (!a) return; assets.delete(id); $("ovA").classList.remove("on"); render(); DB.delAsset(id).catch(() => {}); toast("Dihapus", () => { assets.set(id, a); DB.putAsset(a).catch(() => {}); render(); }); };
 $("formKas").addEventListener("submit", async e => { e.preventDefault(); const v = digits($("kasVal").value); kasAwal = kasNeg ? -v : v; $("ovKas").classList.remove("on"); render(); try { await DB.setMeta("kasAwal", kasAwal); } catch (er) {} toast("Saldo awal kas disimpan"); });
-$("bak").onclick = () => { const n = [...tx.values()].filter(r => r.photo).length; $("bakSz").textContent = n ? "(" + n + " foto)" : ""; $("bakPh").disabled = !n; $("ovK").classList.add("on"); };
+$("bak").onclick = () => { $("ovSec").classList.remove("on"); const n = [...tx.values()].filter(r => r.photo).length; $("bakSz").textContent = n ? "(" + n + " foto)" : ""; $("bakPh").disabled = !n; $("ovK").classList.add("on"); };
 $("bakX").onclick = () => $("ovK").classList.remove("on");
 $("bakGo").onclick = doBackup;
-$("imp").addEventListener("change", async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) { try { await doImport(f); } catch (er) { toast("Gagal memulihkan file."); } } });
+$("imp").addEventListener("change", async e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; $("ovSec").classList.remove("on"); if (f) { try { await doImport(f); } catch (er) { toast("Gagal memulihkan file."); } } });
 $("exp").onclick = () => {
   const rows = monthRows().sort((a, b) => a.date.localeCompare(b.date));
   if (!rows.length) { toast("Belum ada catatan bulan ini"); return; }
@@ -2259,7 +2256,7 @@ async function connectCloud() { return null; }
   let persisted = false; try { persisted = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false; } catch (e) {}
   let last = null; try { last = await DB.getMeta("lastBackup"); } catch (e) {} lastBackupAt = +last || 0; render();
   const lastTxt = last ? " Backup terakhir " + new Date(last).toLocaleDateString("id-ID", { day: "numeric", month: "short" }) + "." : " Belum pernah backup.";
-  $("store").innerHTML = "Terenkripsi AES-256 dan tersimpan hanya di perangkat ini. Tidak ada server." + esc(lastTxt) + ' <b id="offSt"></b>';
+  $("store").innerHTML = '<b id="offSt"></b>';
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     try {
       await navigator.serviceWorker.register("sw.js");
@@ -2271,3 +2268,28 @@ async function connectCloud() { return null; }
   }
 })();
 }
+
+/* ---- geser lembar ke bawah untuk menutup ---- */
+(() => {
+  let sh = null, y0 = 0, dy = 0, drag = false;
+  document.addEventListener("touchstart", e => {
+    const s = e.target.closest(".ov.on .sheet"); sh = null; if (!s || e.touches.length !== 1) return;
+    if (s.scrollTop > 2 && !e.target.closest(".grab, h2, .pHead")) return;
+    if (e.target.closest("input, textarea, select, .dchips, .mbars, canvas")) return;
+    sh = s; y0 = e.touches[0].clientY; dy = 0; drag = false;
+  }, { passive: true });
+  document.addEventListener("touchmove", e => {
+    if (!sh) return; const d = e.touches[0].clientY - y0;
+    if (!drag) { if (d > 8 && sh.scrollTop <= 0) { drag = true; sh.classList.add("drag"); sh.classList.remove("back"); } else if (d < -4) { sh = null; return; } else return; }
+    dy = Math.max(0, d); sh.style.transform = `translateY(${dy}px)`; e.preventDefault();
+  }, { passive: false });
+  const end = () => {
+    if (!sh) return; const s = sh; sh = null; s.classList.remove("drag"); if (!drag) return;
+    s.classList.add("back");
+    if (dy > Math.min(140, s.offsetHeight * .25)) {
+      s.style.transform = "translateY(100%)";
+      setTimeout(() => { const ov = s.closest(".ov"); ov.dispatchEvent(new MouseEvent("click", { bubbles: true })); if (ov.classList.contains("on")) ov.classList.remove("on"); s.style.transform = ""; s.classList.remove("back"); }, 200);
+    } else { s.style.transform = ""; setTimeout(() => s.classList.remove("back"), 240); }
+  };
+  document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+})();

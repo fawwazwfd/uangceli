@@ -33,7 +33,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "✓ " : "✗ ") + m); if
     await p.click("#flOpen"); await pin("000000"); await W(3000); ok(/PIN salah/.test(await p.textContent("#lockErr")), "PIN salah ditolak");
     await pin("482913"); await W(4000); await closeCel(); ok(/15\.000/.test(await p.textContent("#qList")) && /50\.000/.test(await p.textContent("#qList")), "catatan Catat Kilat & resi masuk setelah dibuka");
     // backup 1 ketuk
-    await p.click("#qFull"); await W(300); await p.click("#bak"); await W(300);
+    await p.click("#qFull"); await W(300); await p.click("#secBtn"); await W(300); await p.click("#bak"); await W(300);
     const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#bakGo")]); const bk = path.join(os.tmpdir(), "keu-bk.json"); await dl.saveAs(bk);
     const bj = JSON.parse(fs.readFileSync(bk, "utf8")); ok(bj.kind === "brankas" && !/kopi/i.test(JSON.stringify(bj)), "backup 1 ketuk terenkripsi");
     // lupa PIN -> kode pemulihan
