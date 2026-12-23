@@ -22,6 +22,19 @@ self.addEventListener("activate", e => {
 
 self.addEventListener("fetch", e => {
   const req = e.request;
+  // Terima resi yang dibagikan dari aplikasi lain (m-banking, galeri): simpan sementara di perangkat lalu buka Catat Kilat.
+  if (req.method === "POST" && new URL(req.url).pathname.endsWith("/share-target")) {
+    e.respondWith((async () => {
+      try {
+        const fd = await req.formData(), c = await caches.open("keuanganku-share"), t = Date.now(); let i = 0;
+        for (const f of fd.getAll("files")) if (f && f.size) await c.put("./__share/" + t + "_" + (i++), new Response(f, { headers: { "Content-Type": f.type || "image/jpeg" } }));
+        const text = ["title", "text", "url"].map(k => fd.get(k)).filter(v => typeof v === "string" && v.trim()).join("\n");
+        if (text) await c.put("./__share/" + t + "_t", new Response(text, { headers: { "Content-Type": "text/plain" } }));
+      } catch (err) {}
+      return Response.redirect(new URL("./?shared=1", self.registration.scope).href, 303);
+    })());
+    return;
+  }
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const c = await caches.open(CACHE);

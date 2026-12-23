@@ -1509,7 +1509,7 @@ function renderFlash() {
   $("flGo").disabled = !+flash.amt; $("flGo").textContent = flash.type === "in" ? "Simpan pemasukan" : "Simpan pengeluaran";
 }
 function showFlash(pre) {
-  flash = { type: pre && pre.t === "in" ? "in" : "out", amt: pre && pre.a ? String(pre.a) : "", cat: pre && pre.k && CMAP[pre.k] ? pre.k : null };
+  flash = { type: pre && pre.t === "in" ? "in" : "out", amt: pre && pre.a ? String(pre.a) : "", cat: pre && pre.k && CMAP[pre.k] ? pre.k : null, queue: [] }; $("flPh").hidden = true;
   $("flNote").value = pre && pre.n ? pre.n : ""; $("flDone").textContent = pre && pre.a ? "Periksa lalu ketuk Simpan" : "";
   $("flCeli").innerHTML = celi("wave"); $("flKeep").checked = localStorage.getItem("kFlash") !== "0"; $("flash").hidden = false; renderFlash();
 }
@@ -1522,9 +1522,11 @@ let flashN = 0;
 $("flGo").onclick = async () => {
   const amount = +flash.amt; if (!amount) return; $("flGo").disabled = true;
   const entry = { type: flash.type, amount, cat: flash.cat, note: $("flNote").value.trim().slice(0, 80), date: todayStr(), ts: Date.now() };
+  if (flash.photo) { try { entry.photo = await blobToDataURL(flash.photo); } catch (e) {} entry.phash = flash.phash || null; entry.refh = flash.refh || null; }
   try { await inboxAdd(entry); } catch (e) { $("flDone").textContent = "Gagal menyimpan. Buka aplikasi dulu sekali."; return; }
-  flashN++; flash.amt = ""; $("flNote").value = ""; $("flCeli").innerHTML = celi("cheer");
+  flashN++; flash.amt = ""; $("flNote").value = ""; $("flCeli").innerHTML = celi("cheer"); flashClearPhoto();
   $("flDone").textContent = `✓ ${flashN} catatan tersimpan aman`; renderFlash(); confetti(40);
+  if (flash.queue && flash.queue.length) { const nx = flash.queue.shift(); await flashReadImage(nx); $("flDone").textContent = `✓ ${flashN} tersimpan · resi berikutnya (${flash.queue.length} lagi)`; }
   if (VAULT.unlocked()) await drainInbox();
 };
 $("flOpen").onclick = () => { $("flash").hidden = true; flashN = 0; if (VAULT.unlocked()) { $("lock").hidden = true; } };
@@ -1538,8 +1540,14 @@ async function drainInbox() {
   try { got = await VAULT.inboxDrain(); } catch (e) { return 0; }
   if (!got.length) return 0;
   const before = totals().net;
+  const dups = [], added = new Set();
   for (const en of got) { if (!(en.amount > 0)) continue; const rec = { id: newId(), type: en.type === "in" ? "in" : "out", amount: Math.round(en.amount), cat: CMAP[en.cat] ? en.cat : (en.type === "in" ? "lainin" : "lain"), date: /^\d{4}-\d{2}-\d{2}$/.test(en.date) ? en.date : todayStr(), note: String(en.note || "").slice(0, 80), ts: en.ts || Date.now(), photo: false };
-    tx.set(rec.id, rec); try { await DB.put(rec); } catch (e) {} }
+    if (en.refh) rec.refh = en.refh; if (en.phash) rec.phash = en.phash;
+    const d = findDup(rec, en.phash || null, null); if (d) dups.push([rec, d]);
+    if (en.photo) { try { const pb = dataURLToBlob(en.photo); await DB.setPhoto(rec.id, pb); rec.photo = true; rec.psz = pb.size; } catch (e) {} }
+    tx.set(rec.id, rec); added.add(rec.id); try { await DB.put(rec); } catch (e) {} }
+  if (dups.length) { const keep = await ask("Bukti ini sepertinya sudah pernah dicatat", `${dups.length} catatan dari Catat Kilat mirip dengan catatan yang sudah ada. Harap cek kembali agar tidak dobel catat.`, dups.map(x => x[1]), "Tetap simpan semuanya?");
+    if (!keep) for (const [rec] of dups) { if (rec.photo) DB.delPhoto(rec).catch(() => {}); tx.delete(rec.id); try { await DB.del(rec.id); } catch (e) {} } }
   render(); const after = totals().net, d = after - before;
   affirm(got.length + " catatan dari Catat Kilat masuk", `Total aset kini ${rp(after)} (${d >= 0 ? "+" : "−"}${rpS(Math.abs(d))}). Kebiasaanmu tetap jalan!`, "y");
   checkMilestones(); return got.length;
@@ -1547,6 +1555,7 @@ async function drainInbox() {
 // buka langsung dari pintasan: ?catat  atau  ?catat=25000&k=makan&n=Kopi&t=out
 async function flashFromURL() {
   const q = new URLSearchParams(location.search);
+  if (q.has("shared")) { history.replaceState(null, "", location.pathname); const h0 = await VAULT.header(); if (h0 && h0.inboxPub) await flashFromShare(); return; }
   if (!q.has("catat")) { const h = await VAULT.header(); if (h && h.inboxPub && localStorage.getItem("kFlash") !== "0") showFlash(); return; }
   history.replaceState(null, "", location.pathname);
   const h = await VAULT.header(); if (!h || !h.inboxPub) return;
@@ -1565,7 +1574,7 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); bipEvt = e; i
 addEventListener("appinstalled", () => { $("igT").textContent = "Terpasang! 🎉"; $("igP").textContent = "Tutup halaman ini lalu buka Keuanganku dari layar utama / menu aplikasi."; $("igSteps").innerHTML = ""; $("igGo").hidden = true; });
 const SHARE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
 function installSteps() {
-  return plat === "ios" ? [["1", `Ketuk tombol <b>Bagikan</b> ${SHARE_IC} di bawah Safari`], ["2", "Pilih <b>Tambah ke Layar Utama</b>"], ["3", "Buka <b>Keuanganku</b> dari layar utama"]]
+  return plat === "ios" ? [["1", `Ketuk <b>alamat web</b> di bawah layar, lalu tombol <b>•••</b> atau <b>Bagikan</b> ${SHARE_IC}`], ["2", "Pilih <b>Bagikan</b>, gulir ke bawah, lalu <b>Tambah ke Layar Utama</b>"], ["3", "Ketuk <b>Tambah</b>, lalu buka <b>Keuanganku</b> dari ikon di layar utama"]]
     : plat === "and" ? [["1", "Ketuk menu <b>⋮</b> di Chrome"], ["2", "Pilih <b>Instal aplikasi</b> / <b>Tambahkan ke layar utama</b>"], ["3", "Buka <b>Keuanganku</b> dari layar utama"]]
     : [["1", "Klik ikon <b>Instal</b> di ujung kanan bilah alamat (Chrome/Edge)"], ["2", "Atau menu <b>⋯ → Aplikasi → Instal</b>"], ["3", "Buka <b>Keuanganku</b> dari menu Start / Taskbar"]];
 }
@@ -1607,6 +1616,35 @@ function renderAbout() {
   const info = `Versi ${KEU.versi} · ${plat === "ios" ? "iPhone/iPad" : plat === "and" ? "Android" : "Desktop"} · ${isStandaloneMode() ? "terpasang" : "browser"}`;
   const body = encodeURIComponent(`Halo, saya ingin melaporkan masalah di Keuanganku.\n\nApa yang terjadi:\n\nLangkah sebelum masalah muncul:\n\n---\n${info}\nPerangkat: ${navigator.userAgent}\n(Tidak ada data keuangan yang ikut terkirim.)`);
   $("about").innerHTML = `<b>Keuanganku v${esc(KEU.versi)}</b><br>Dibuat oleh ${esc(devOk(KEU.nama) ? KEU.nama : "pengembang Keuanganku")}. ${esc(info)}.<div class="bts">${mail ? `<a href="mailto:${esc(mail)}?subject=${encodeURIComponent("Laporan masalah Keuanganku v" + KEU.versi)}&body=${body}">Laporkan masalah</a><a href="mailto:${esc(mail)}?subject=${encodeURIComponent("Saran untuk Keuanganku")}">Kirim saran</a>` : ""}<a href="privacy.html" target="_blank" rel="noopener">Kebijakan privasi</a><a href="terms.html" target="_blank" rel="noopener">Syarat</a></div>`;
+}
+/* ---- resi dari screenshot / dibagikan dari aplikasi lain ---- */
+async function flashReadImage(file) {
+  $("flPh").hidden = false; $("flPhT").textContent = "Membaca resi di HP…"; flash.photo = null;
+  try {
+    const src = await prepImage(file, 2000); flash.phash = dhash(src); flash.photo = await smallPhoto(src);
+    $("flImg").src = URL.createObjectURL(flash.photo);
+    let r = null; try { r = await readImage(src, (c, t) => { $("flPhT").textContent = t; }, () => true); } catch (e) { r = null; }
+    if (r && r.ok && r.items[0]) { const it = r.items[0]; flash.type = it.type === "in" ? "in" : "out"; flash.amt = String(it.amount); flash.cat = it.cat; if (it.note) $("flNote").value = it.note; flash.refh = it.refh || null;
+      $("flPhT").textContent = (it.confidence === "tinggi" ? "Terbaca ✓" : "Terbaca, mohon dicek") + " · " + (flash.type === "in" ? "pemasukan" : "pengeluaran"); }
+    else $("flPhT").textContent = "Belum terbaca otomatis. Ketik nominalnya; foto tetap disimpan.";
+  } catch (e) { $("flPhT").textContent = "Gambar tidak bisa dibuka. Ketik nominalnya manual."; }
+  renderFlash();
+}
+function flashClearPhoto() { flash.photo = null; flash.phash = null; flash.refh = null; $("flPh").hidden = true; $("flImg").removeAttribute("src"); }
+$("flShot").onclick = () => $("flFile").click();
+$("flFile").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) flashReadImage(f); });
+$("flPhX").onclick = flashClearPhoto;
+async function flashFromShare() {
+  let items = [];
+  try { const c = await caches.open("keuanganku-share"); for (const k of await c.keys()) { const r = await c.match(k); items.push({ k, type: r.headers.get("Content-Type") || "", blob: await r.blob() }); await c.delete(k); } } catch (e) {}
+  showFlash();
+  const imgs = items.filter(x => /^image\//.test(x.type)), txt = items.find(x => /^text\//.test(x.type));
+  flash.queue = imgs.slice(1).map(x => x.blob);
+  if (imgs[0]) await flashReadImage(imgs[0].blob);
+  else if (txt) { const t = await txt.blob.text(), r = parseReceipt(t, todayStr());
+    if (r.ok) { flash.type = r.type === "in" ? "in" : "out"; flash.amt = String(r.amount); flash.cat = r.cat; if (r.note) $("flNote").value = r.note; $("flDone").textContent = "Dibaca dari teks resi · periksa lalu Simpan"; }
+    else $("flDone").textContent = "Teks resi belum terbaca. Ketik nominalnya."; renderFlash(); }
+  if (flash.queue.length) $("flDone").textContent = `Resi 1 dari ${flash.queue.length + 1}`;
 }
 /* ================= peringkat, review & saran ================= */
 let MK = null;

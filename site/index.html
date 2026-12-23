@@ -566,6 +566,9 @@ body.hasBottomNav .toast,body.hasBottomNav .affirm{bottom:calc(84px + env(safe-a
 .about{margin-top:14px;border-radius:18px;padding:12px 14px;background:rgb(var(--ov) / .05);border:1px solid rgb(var(--ov) / .08);font-size:13.5px;color:var(--soft)}
 .about b{color:var(--ink)}.about .bts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.about .bts a,.about .bts button{border:0;border-radius:11px;min-height:36px;padding:0 11px;font-weight:800;font-size:13px;background:rgb(var(--ov) / .1);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
 .mkOld{color:#ffb38a!important}
+.flPh{display:flex;align-items:center;gap:10px;background:rgb(var(--ov) / .06);border-radius:14px;padding:6px 8px}
+.flPh[hidden]{display:none}.flPh img{width:44px;height:56px;object-fit:cover;border-radius:8px;flex:none}.flPh span{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--soft)}
+.flPh button{border:0;border-radius:10px;min-height:34px;padding:0 10px;font-weight:700;background:rgb(var(--ov) / .1);color:var(--ink)}
 .pillRow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}.pillRow .rutinBtn{margin:0}
 #attStar{font-size:18px;min-width:44px;color:var(--mute)}#attStar[aria-pressed=true]{color:#ffd84d;background:#ffd84d22}
 .sheet.tall{max-height:92vh;overflow:auto}
@@ -1052,11 +1055,13 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
       <li>Pastikan Keuanganku sudah ditambahkan ke Layar Utama, lalu taruh ikonnya di halaman pertama atau Dock.</li>
       <li>Ketuk ikon Keuanganku: <b>langsung muncul keypad Catat Kilat</b>, tanpa PIN. Ketik angka, pilih kategori, Simpan. Selesai dalam 3 detik.</li>
       <li>Mau lihat data? Ketuk <b>Buka aplikasi ›</b>, lalu masukkan PIN.</li>
+      <li><b>Resi m-banking:</b> screenshot resinya, buka Keuanganku, lalu ketuk <b>📷 Dari screenshot</b>. Nominal dan keterangan dibaca otomatis, tinggal Simpan.</li>
     </ol><p class="note">Widget Layar Utama dan Siri untuk iPhone baru bisa tersedia di versi App Store nanti. Aplikasi web di iPhone belum boleh membuat widget.</p></div>
     <div class="fhBody" data-p="and" hidden><ol>
       <li><b>Tekan lama</b> ikon Keuanganku, lalu pilih <b>Catat pengeluaran</b> atau <b>Catat pemasukan</b>. Langsung ke keypad, tanpa PIN.</li>
       <li>Supaya lebih cepat lagi: tekan lama ikon, lalu <b>seret</b> pilihan “Catat pengeluaran” ke Layar Utama. Kamu dapat tombol khusus seperti widget.</li>
       <li>Atau cukup ketuk ikon Keuanganku: langsung keypad Catat Kilat.</li>
+      <li><b>Resi m-banking:</b> di aplikasi bank, ketuk <b>Bagikan</b> pada resi, lalu pilih <b>Keuanganku</b>. Resi dibaca otomatis (masuk/keluar, nominal, keterangan), tinggal Simpan. Bisa juga dari Galeri.</li>
     </ol></div>
     <div class="fhBody" data-p="win" hidden><ol>
       <li>Sematkan Keuanganku ke Taskbar atau Start.</li>
@@ -1091,12 +1096,14 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
   <div class="qWrap">
     <div class="qTop"><div class="qCeli" id="flCeli"></div><div class="qHi"><b id="flT">Catat Kilat 🔒</b><span>Tanpa membuka aplikasi. Tersimpan terenkripsi, masuk ke catatan saat kamu membuka aplikasi.</span></div></div>
     <div class="seg qSeg" id="flSeg"><button type="button" class="out on" data-t="out">Pengeluaran</button><button type="button" class="in" data-t="in">Pemasukan</button></div>
+    <div class="flPh" id="flPh" hidden><img id="flImg" alt="Resi"><span id="flPhT"></span><button type="button" id="flPhX">Lepas</button></div>
     <div class="qAmtW" id="flAmtW"><span>Rp</span><b id="flAmt">0</b></div>
     <div class="qCats" id="flCats"></div>
     <input id="flNote" class="txt" maxlength="80" placeholder="Catatan (opsional)" autocomplete="off">
     <div class="qPad" id="flPad"></div>
     <button type="button" class="save qGo" id="flGo" disabled>Simpan</button>
-    <div class="qLinks"><span id="flDone"></span><button type="button" id="flOpen">Buka aplikasi ›</button></div>
+    <div class="qLinks"><button type="button" id="flShot">📷 Dari screenshot</button><span id="flDone"></span><button type="button" id="flOpen">Buka aplikasi ›</button></div>
+    <input type="file" id="flFile" accept="image/*" hidden>
     <label class="flKeep"><input type="checkbox" id="flKeep"> Saat ikon diketuk, langsung buka Catat Kilat (tanpa PIN)</label>
   </div>
 </div>

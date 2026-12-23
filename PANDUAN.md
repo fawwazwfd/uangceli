@@ -7,7 +7,8 @@ Versi publik Keuanganku: **semua data terenkripsi AES-256 dan hanya tersimpan di
 **Catat Kilat (tanpa PIN):** saat ikon aplikasi diketuk, langsung muncul keypad untuk mencatat tanpa membuka kunci. Catatan dikunci dengan enkripsi satu arah (ECDH P-256 + AES-256): bisa ditulis tanpa PIN, tapi hanya bisa dibaca setelah aplikasi dibuka. Saat dibuka, catatan masuk dan Total aset otomatis menyesuaikan.
 - **Android:** tekan lama ikon, lalu pilih "Catat pengeluaran"/"Catat pemasukan". Pilihan itu bisa diseret ke Layar Utama sebagai tombol khusus.
 - **Windows:** klik kanan ikon di Taskbar, lalu "Catat pengeluaran".
-- **iPhone:** ketuk ikon, langsung keypad. Widget Layar Utama dan Siri hanya bisa di versi App Store (aplikasi native) nanti, karena aplikasi web di iPhone tidak diizinkan membuat widget dan pintasan Siri akan membuka Safari yang penyimpanannya terpisah.
+- **Resi m-banking (Android/Windows):** di aplikasi bank, Bagikan resi → pilih **Keuanganku** → dibaca otomatis → Simpan.
+- **iPhone:** ketuk ikon, langsung keypad. Untuk resi: screenshot → buka Keuanganku → **📷 Dari screenshot** (Apple belum mengizinkan aplikasi web menerima "Bagikan"). Widget Layar Utama dan Siri hanya bisa di versi App Store (aplikasi native) nanti, karena aplikasi web di iPhone tidak diizinkan membuat widget dan pintasan Siri akan membuka Safari yang penyimpanannya terpisah.
 
 ## Isi paket
 - `site/`: aplikasinya (siap diterbitkan).

@@ -28,8 +28,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? "✓ " : "✗ ") + m); if
     // Catat Kilat saat terkunci
     await p.reload(); await W(1500); ok(await p.isVisible("#flash"), "Catat Kilat terbuka tanpa PIN");
     for (const k of "15000") await p.click(`#flPad [data-k="${k}"]`); await p.click("#flGo"); await W(800); ok(/tersimpan/.test(await p.textContent("#flDone")), "catatan terkunci tersimpan");
+    await p.evaluate(async () => { const c = await caches.open("keuanganku-share"); await c.put("./__share/1_t", new Response("Transfer Berhasil\nPenerima ADRYAN\nTotal Rp 50.000", { headers: { "Content-Type": "text/plain" } })); });
+    await p.goto(URL + "?shared=1"); await W(2000); ok((await p.textContent("#flAmt")) === "50.000", "resi yang dibagikan terbaca otomatis"); await p.click("#flGo"); await W(800);
     await p.click("#flOpen"); await pin("000000"); await W(3000); ok(/PIN salah/.test(await p.textContent("#lockErr")), "PIN salah ditolak");
-    await pin("482913"); await W(4000); await closeCel(); ok(/15\.000/.test(await p.textContent("#qList")), "catatan Catat Kilat masuk setelah dibuka");
+    await pin("482913"); await W(4000); await closeCel(); ok(/15\.000/.test(await p.textContent("#qList")) && /50\.000/.test(await p.textContent("#qList")), "catatan Catat Kilat & resi masuk setelah dibuka");
     // backup 1 ketuk
     await p.click("#qFull"); await W(300); await p.click("#bak"); await W(300);
     const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#bakGo")]); const bk = path.join(os.tmpdir(), "keu-bk.json"); await dl.saveAs(bk);
