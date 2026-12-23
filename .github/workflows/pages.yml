@@ -1,0 +1,48 @@
+name: Pasang Keuanganku
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Ambil pembaca foto (Tesseract)
+        run: |
+          mkdir -p /tmp/t && cd /tmp/t
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund tesseract.js@5.1.1 tesseract.js-core@5.1.1
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p site/vendor/lang
+          cp /tmp/t/node_modules/tesseract.js/dist/tesseract.min.js site/vendor/
+          cp /tmp/t/node_modules/tesseract.js/dist/worker.min.js site/vendor/
+          cp /tmp/t/node_modules/tesseract.js-core/*.wasm.js site/vendor/
+          for f in tesseract.min.js worker.min.js tesseract-core-simd-lstm.wasm.js tesseract-core-lstm.wasm.js lang/ind.traineddata.gz lang/eng.traineddata.gz; do
+            test -s "site/vendor/$f" || { echo "File hilang: $f"; exit 1; }
+          done
+          sed -i "s/__BUILD__/${GITHUB_SHA::8}/" site/sw.js
+          ls -la site/vendor site/vendor/lang
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

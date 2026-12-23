@@ -1,0 +1,42 @@
+/* Service worker: simpan seluruh aplikasi + pembaca foto agar bisa dibuka tanpa internet. */
+const VERSION = "__BUILD__";
+const CACHE = "keuanganku-" + VERSION;
+const SHELL = ["./", "index.html", "app.js", "parse.js", "market.json", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "privacy.html", "terms.html", "config.js", "legal.js"];
+const OCR = ["vendor/tesseract.min.js", "vendor/worker.min.js", "vendor/tesseract-core-simd-lstm.wasm.js", "vendor/tesseract-core-lstm.wasm.js", "vendor/lang/ind.traineddata.gz", "vendor/lang/eng.traineddata.gz"];
+
+self.addEventListener("install", e => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })));
+    try { await c.addAll(OCR.map(u => new Request(u, { cache: "reload" }))); const m = await caches.open("keuanganku-ready"); await m.put("ok", new Response("1")); } catch (err) { /* pembaca foto dicoba lagi saat online */ }
+    self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k !== CACHE && k !== "keuanganku-ready") await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE);
+    if (new URL(req.url).pathname.endsWith("/market.json")) {
+      try { const res = await fetch(req, { cache: "no-store" }); if (res.ok) { c.put("market.json", res.clone()); return res; } } catch (err) {}
+      return (await c.match("market.json")) || new Response("{}", { headers: { "Content-Type": "application/json" } });
+    }
+    const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === "navigate" ? await c.match("index.html") : null);
+    if (hit) return hit;
+    try {
+      const res = await fetch(req);
+      if (res.ok && new URL(req.url).pathname.includes("/vendor/")) c.put(req, res.clone());
+      return res;
+    } catch (err) {
+      return new Response("Offline", { status: 503 });
+    }
+  })());
+});

@@ -1,0 +1,79 @@
+{
+ "asOf": "2026-12-22",
+ "biRate": {
+  "value": 6.25,
+  "prev": 6.0,
+  "date": "2026-12-16",
+  "hikesThisYear": 5,
+  "startOfYear": 4.75
+ },
+ "inflation": {
+  "value": 3.01,
+  "period": "November 2026"
+ },
+ "sbn10y": {
+  "value": 8.03,
+  "date": "2026-12-14",
+  "note": "tertinggi sejak 2020; seluruh seri ORI & SR di pasar sekunder diperdagangkan di bawah 100"
+ },
+ "usdidr": {
+  "value": 18423,
+  "date": "2026-12-18"
+ },
+ "wage": {
+  "mean": 3420000,
+  "period": "Agustus 2026"
+ },
+ "expenditure": {
+  "mean": 1657281,
+  "gini": 0.368,
+  "period": "Maret 2026"
+ },
+ "wealth": {
+  "medianUSD": 4819,
+  "meanUSD": 17457,
+  "source": "UBS Global Wealth Databook"
+ },
+ "sources": [
+  [
+   "BI-Rate naik 25 bps menjadi 6,25% (Bank Indonesia, 16 Des 2026)",
+   "https://www.bi.go.id/id/publikasi/ruang-media/news-release/Pages/sp_2827126.aspx"
+  ],
+  [
+   "Inflasi November 2026 3,01% yoy (Bisnis.com)",
+   "https://ekonomi.bisnis.com/read/20261201/9/2025817/bps-inflasi-tahunan-ri-301-november-2026"
+  ],
+  [
+   "Yield SBN 10 tahun 8,03% (Bareksa, 16 Des 2026)",
+   "https://www.bareksa.com/berita/sbn/2026-12-16/yield-sbn-803-ini-artinya-bagi-imbal-hasil-sbn-ritel-2027"
+  ],
+  [
+   "JISDOR Rp18.423/USD (Kontan, 21 Des 2026)",
+   "https://investasi.kontan.co.id/news/simak-proyeksi-dan-sentimen-pergerakan-rupiah-untuk-hari-ini-2112"
+  ],
+  [
+   "Rata-rata upah buruh Rp3,42 juta, Agustus 2026 (Databoks)",
+   "https://databoks.katadata.co.id/ketenagakerjaan/statistik/6aed33e65398f/rata-rata-upah-buruh-indonesia-agustus-2026-terendah-di-jawa-tengah"
+  ],
+  [
+   "Pengeluaran per kapita Rp1.657.281, Maret 2026 (Kontan)",
+   "https://nasional.kontan.co.id/news/bps-ungkap-pengeluaran-warga-ri-naik-tapi-uangnya-habis-untuk-ini"
+  ],
+  [
+   "Gini ratio Maret 2026 0,368 (BPS)",
+   "https://www.bps.go.id/id/pressrelease/2026/08/05/2595/gini-ratio-maret-2026-tercatat-sebesar-0-368-.html"
+  ],
+  [
+   "Kekayaan per orang dewasa Indonesia (UBS Global Wealth Databook, via Wikipedia)",
+   "https://www.wikiwand.com/en/articles/List_of_countries_by_wealth_per_adult"
+  ],
+  [
+   "Kontan: harga emas Antam 11 Des 2026",
+   "https://pusatdata.kontan.co.id/news/tabel-harga-emas-batangan-antam-11-desember-2026-cek-semua-ukuran"
+  ]
+ ],
+ "gold": {
+  "value": 2485000,
+  "date": "2026-12-11"
+ }
+}
