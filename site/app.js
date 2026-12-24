@@ -747,11 +747,18 @@ function parseQuick(text) {
   for (let seg of String(text).split(/;|\n|,(?!\d)/)) {
     seg = seg.trim(); if (!seg) continue;
     let date = t0; if (/\bkemarin\b/i.test(seg)) { date = addDays(t0, -1); seg = seg.replace(/\bkemarin\b/i, ""); }
-    const re = /(?:rp\.?\s*)?(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|m\b|miliar)?/gi; let m, best = null;
+    const re = /(?:rp\.?\s*)?(\d+(?:[.,]\d+)*)\s*(rb|ribu|k|jt|juta|m|miliar)?(?![a-z])/gi; let m, best = null;
     while ((m = re.exec(seg))) { const unit = (m[2] || "").toLowerCase(); let n;
-      if (unit) { n = parseFloat(m[1].replace(/\./g, "").replace(",", ".")) * (/^(rb|ribu|k)$/.test(unit) ? 1e3 : /^(jt|juta)$/.test(unit) ? 1e6 : 1e9); }
-      else { n = parseInt(m[1].replace(/[.,]/g, ""), 10); if (n < 1000) n *= 1000; }
-      if (!best || unit || n > best.n) best = { n: Math.round(n), s: m[0] }; if (unit) break; }
+      if (unit) { const mul = /^(rb|ribu|k)$/.test(unit) ? 1e3 : /^(jt|juta)$/.test(unit) ? 1e6 : 1e9;
+        const num = /^\d+\.\d{1,2}$/.test(m[1]) ? m[1] : m[1].replace(/\./g, "").replace(",", ".");
+        n = parseFloat(num) * mul;
+        // "2jt 500rb" / "1 juta 500 ribu" dijumlah
+        if (best && best.mul > mul && best.end !== undefined && /^\s*$/.test(seg.slice(best.end, m.index))) { best = { n: Math.round(best.n + n), s: seg.slice(best.st, m.index + m[0].length), st: best.st, end: m.index + m[0].length, mul }; continue; }
+        if (best && best.mul) break;
+        best = { n: Math.round(n), s: m[0], st: m.index, end: m.index + m[0].length, mul }; continue; }
+      n = parseInt(m[1].replace(/[.,]/g, ""), 10); if (n < 1000) n *= 1000;
+      if (best && best.mul) { if (/^\s*$/.test(seg.slice(best.end, m.index)) && best.mul > n && m[0].trim()) { best = { n: best.n + n, s: seg.slice(best.st, m.index + m[0].length), st: best.st, end: m.index + m[0].length, mul: 1 }; } break; }
+      if (!best || n > best.n) best = { n: Math.round(n), s: m[0] }; }
     if (!best || !(best.n > 0)) { out.push({ bad: true, raw: seg }); continue; }
     const type = INWORD.test(seg) ? "in" : "out";
     let note = seg.replace(best.s, " ").replace(/^\+/, "").replace(/\s+/g, " ").trim().replace(/^(beli|bayar|buat|untuk)\s+/i, (w) => w);
