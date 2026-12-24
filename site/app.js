@@ -79,7 +79,7 @@ const monthRows = () => { const pre = ym[0] + "-" + pad(ym[1] + 1); return [...t
 function render() {
   if (view === "aset") renderAset();
   if (view === "rev") renderReview();
-  if (view === "dia") renderDia();
+  if (view === "dia") { renderDia(); renderMonths12(); }
   if (view === "plan") renderPlan();
   if (ready) { evalChallenges(); checkMilestones(); }
   if (view === "rev") { renderJourney(); renderZakat(); }
@@ -88,9 +88,9 @@ function render() {
   if (view === "cat" && ready) { renderBrWarn(); renderRutin(); renderGalBtn(); renderBakNudge(); }
   $("monLbl").textContent = MON[ym[1]] + " " + ym[0];
   const rows = monthRows();
-  let tin = 0, tout = 0; const byCat = {}; const nd = new Date(ym[0], ym[1] + 1, 0).getDate(); const daily = Array(nd).fill(0);
+  let tin = 0, tout = 0; 
   for (const r of rows) {
-    if (r.type === "in") tin += r.amount; else { tout += r.amount; byCat[r.cat] = (byCat[r.cat] || 0) + r.amount; daily[+r.date.slice(8) - 1] += r.amount; }
+    if (r.type === "in") tin += r.amount; else tout += r.amount;
   }
   animNum($("bal"), tin - tout); animNum($("tin"), tin); animNum($("tout"), tout);
   const isNow = ym[0] === now.getFullYear() && ym[1] === now.getMonth();
@@ -101,20 +101,6 @@ function render() {
     const p = Math.min(100, tout / budget * 100), left = budget - tout;
     b.innerHTML = `<div class="row"><span>${left >= 0 ? "Sisa anggaran " + esc(rp(left)) : "Lewat anggaran " + esc(rp(-left))}</span><span>${Math.round(tout / budget * 100)}% dari ${esc(rpS(budget))}</span></div><div class="track"><i class="${left < 0 ? "over" : ""}" style="width:${p}%"></i></div>`;
   } else b.innerHTML = "";
-
-  const mx = Math.max(1, ...daily), td = isNow ? now.getDate() : -1;
-  $("days").innerHTML = daily.map((v, i) => `<i class="${v ? "has" : ""}${i + 1 === td ? " today" : ""}" style="height:${v ? Math.max(6, v / mx * 100) : 2}%"></i>`).join("");
-  $("dmid").textContent = Math.ceil(nd / 2); $("dlast").textContent = nd;
-  $("avg").textContent = tout ? "rata-rata " + rp(tout / (isNow ? now.getDate() : nd)) + "/hari" : "";
-
-  const ent = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
-  $("catSum").textContent = ent.length ? ent.length + " kategori" : "";
-  $("catwrap").hidden = !ent.length; $("catEmpty").hidden = !!ent.length;
-  $("catEmpty").textContent = "Belum ada pengeluaran di " + MON[ym[1]] + ".";
-  $("cats").innerHTML = ent.slice(0, 6).map(([k, v]) => { const c = CMAP[k] || CMAP.lain; const p = v / tout * 100; return `<div class="cat"><div class="dot" style="background:${c.c}">${ico(k)}</div><div class="nm">${esc(c.nm)}<small>${Math.round(p)}%</small></div><div class="vl">${esc(rp(v))}</div><div class="bar"><i style="width:${p}%;background:linear-gradient(90deg,${c.c}aa,${c.c})"></i></div></div>`; }).join("") + (ent.length > 6 ? `<div class="note" style="margin:0">+${ent.length - 6} kategori lain</div>` : "");
-  let acc = 0; const C = 2 * Math.PI * 15.9155;
-  $("donut").innerHTML = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="#ffffff10" stroke-width="6"/>` + ent.map(([k, v]) => { const f = v / (tout || 1), seg = Math.max(0, f * 100 - (ent.length > 1 ? 1.2 : 0)); const el = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${(CMAP[k] || CMAP.lain).c}" stroke-width="6" stroke-linecap="butt" stroke-dasharray="${seg} ${100 - seg}" stroke-dashoffset="${-acc}" pathLength="100"/>`; acc += f * 100; return el; }).join("");
-  $("donutC").innerHTML = ent.length ? `<span><b>${esc(rpS(tout))}</b>keluar</span>` : "";
 
   renderHist();
 }
@@ -135,6 +121,20 @@ function txGroupsHTML(vis) {
 
 /* ================= total aset ================= */
 function kasNow() { let i = 0, o = 0; for (const r of tx.values()) r.type === "in" ? i += r.amount : o += r.amount; return { i, o, kas: kasAwal + i - o }; }
+function last12() {
+  const ms = []; for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); ms.push({ key: d.getFullYear() + "-" + pad(d.getMonth() + 1), lbl: MON[d.getMonth()].slice(0, 3), full: MON[d.getMonth()] + " " + d.getFullYear(), i: 0, o: 0 }); }
+  for (const r of tx.values()) { const m = ms.find(x => r.date && r.date.startsWith(x.key)); if (m) r.type === "in" ? m.i += r.amount : m.o += r.amount; }
+  return ms;
+}
+function renderMonths12() {
+  const ms = last12();
+  const mx = Math.max(1, ...ms.map(m => Math.max(m.i, m.o)));
+  if (selM == null || selM > 11) selM = 11;
+  $("mbars").innerHTML = ms.map((m, k) => { const n = m.i - m.o; return `<button type="button" class="m${k === selM ? " sel" : ""}" data-m="${k}" aria-label="${esc(m.full)}"><b style="color:${n < 0 ? "#ff8a76" : n > 0 ? "var(--in)" : "var(--mute)"}">${n ? (n > 0 ? "+" : "−") + esc(rpS(n)) : "0"}</b><div class="pair"><i class="a" style="height:${m.i / mx * 100}%"></i><i class="b" style="height:${m.o / mx * 100}%"></i></div><span>${m.lbl}</span></button>`; }).join("");
+  const sm = ms[selM], sn = sm.i - sm.o, ti = ms.reduce((a, m) => a + m.i, 0), to = ms.reduce((a, m) => a + m.o, 0);
+  $("mdet").innerHTML = `<span><b>${esc(sm.full)}</b></span><span>Masuk <b style="color:var(--in)">${esc(rp(sm.i))}</b></span><span>Keluar <b style="color:#ff8a76">${esc(rp(sm.o))}</b></span><span>Selisih <b style="color:${sn < 0 ? "#ff8a76" : "var(--in)"}">${esc(rp(sn))}</b></span><span style="flex-basis:100%;color:var(--mute)">12 bulan: masuk ${esc(rp(ti))} · keluar ${esc(rp(to))} · selisih ${esc(rp(ti - to))}</span>`;
+
+}
 function renderAset() {
   renderBadges();
   const { i, o, kas } = kasNow();
@@ -153,15 +153,7 @@ function renderAset() {
   $("comp").innerHTML = A ? parts.map(([, v, c]) => `<i style="width:${v / A * 100}%;background:${c}"></i>`).join("") : "";
   $("legend").innerHTML = A ? parts.map(([n, v, c]) => `<span style="--c:${c}">${esc(n)} ${Math.round(v / A * 100)}%</span>`).join("") : "";
 
-  // 12 bulan terakhir
-  const ms = []; for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); ms.push({ key: d.getFullYear() + "-" + pad(d.getMonth() + 1), lbl: MON[d.getMonth()].slice(0, 3), full: MON[d.getMonth()] + " " + d.getFullYear(), i: 0, o: 0 }); }
-  for (const r of tx.values()) { const m = ms.find(x => r.date && r.date.startsWith(x.key)); if (m) r.type === "in" ? m.i += r.amount : m.o += r.amount; }
-  const mx = Math.max(1, ...ms.map(m => Math.max(m.i, m.o)));
-  if (selM == null || selM > 11) selM = 11;
-  $("mbars").innerHTML = ms.map((m, k) => { const n = m.i - m.o; return `<button type="button" class="m${k === selM ? " sel" : ""}" data-m="${k}" aria-label="${esc(m.full)}"><b style="color:${n < 0 ? "#ff8a76" : n > 0 ? "var(--in)" : "var(--mute)"}">${n ? (n > 0 ? "+" : "−") + esc(rpS(n)) : "0"}</b><div class="pair"><i class="a" style="height:${m.i / mx * 100}%"></i><i class="b" style="height:${m.o / mx * 100}%"></i></div><span>${m.lbl}</span></button>`; }).join("");
-  const sm = ms[selM], sn = sm.i - sm.o, ti = ms.reduce((a, m) => a + m.i, 0), to = ms.reduce((a, m) => a + m.o, 0);
-  $("mdet").innerHTML = `<span><b>${esc(sm.full)}</b></span><span>Masuk <b style="color:var(--in)">${esc(rp(sm.i))}</b></span><span>Keluar <b style="color:#ff8a76">${esc(rp(sm.o))}</b></span><span>Selisih <b style="color:${sn < 0 ? "#ff8a76" : "var(--in)"}">${esc(rp(sn))}</b></span><span style="flex-basis:100%;color:var(--mute)">12 bulan: masuk ${esc(rp(ti))} · keluar ${esc(rp(to))} · selisih ${esc(rp(ti - to))}</span>`;
-
+  const ms = last12();
   { // garis tren kas 12 bulan
     const first = ms[0].key; let base = kasAwal;
     for (const r of tx.values()) if (r.date && r.date.slice(0, 7) < first) base += r.type === "in" ? r.amount : -r.amount;
@@ -175,7 +167,8 @@ function renderAset() {
   const kasRow = `<button type="button" class="asset auto" data-kas="1"><div class="dot" style="background:linear-gradient(135deg,#7b8bff,#3242d8);color:#fff">${ico("ewallet")}</div><div><div class="t">Kas<span class="tag">otomatis</span></div><div class="s">Otomatis dari pemasukan & pengeluaran</div></div><div class="a ${kas < 0 ? "neg" : ""}">${esc(rp(kas))}</div></button>`;
   $("aList").innerHTML = kasRow + items.map(a => { const k = KMAP[a.type] || KMAP.asetlain; const neg = a.kind === "utang"; return `<button type="button" class="asset" data-aid="${esc(a.id)}"><div class="dot" style="background:${k.c}">${ico(a.type)}</div><div><div class="t">${esc(a.name || k.nm)}</div><div class="s">${esc(k.nm)}${neg ? (a.monthly ? " · cicilan " + esc(rpS(a.monthly)) + "/bln" : " · utang") + (a.rate ? " · " + esc(String(a.rate).replace(".", ",")) + "%" : "") : ""}</div></div><div class="a ${neg ? "neg" : ""}">${neg ? "−" : ""}${esc(rp(a.value))}</div></button>`; }).join("");
 }
-let aEdit = null, aKind = "aset", aType = "bank", selM = null;
+let aEdit = null, aKind = "aset", aType = "bank";
+let selM = null;
 function setAKind(k) {
   aKind = k; for (const b of document.querySelectorAll("#aSeg button")) b.classList.toggle("on", b.dataset.k === k);
   $("debtF").hidden = k !== "utang";
@@ -832,12 +825,12 @@ function affirm(t, s, tone, undoFn) {
 }
 $("afUndo").onclick = () => { if (afUndoFn) afUndoFn(); $("affirm").hidden = true; afUndoFn = null; toast("Dibatalkan"); };
 const GENERIC = ["Kamu tahu ke mana uangmu pergi. Banyak orang melewatkan langkah ini.", "Langkah kecil yang konsisten mengalahkan rencana besar yang ditunda.", "Sadar pengeluaran adalah setengah jalan menuju hemat.", "Setiap catatan membuat saranmu makin tepat.", "Kamu sedang membangun kebiasaan orang yang bebas finansial."];
-function afterRecord(recs, before, undoFn) {
+function afterRecord(recs, before, undoFn, quiet) {
   const S = streakInfo(), r = recs[0], tot = recs.reduce((a, x) => a + (x.type === "out" ? x.amount : 0), 0);
-  checkMilestones();
+  checkMilestones(); if (quiet) return;
   if (tx.size === recs.length) { celebrate({ k: "Pencapaian baru", t: "Catatan pertamamu!", p: "Perjalanan keuangan sehat dimulai dari sini. Besok catat lagi untuk memulai streak.", ic: "medal" }); return; }
   if (S.n > before.n && STREAK_MS.includes(S.n)) { celebrate({ k: "Streak " + S.n + " hari", t: `${S.n} hari berturut-turut!`, p: "Konsistensimu luar biasa. Kebiasaan inilah yang membedakan orang yang mengendalikan uangnya.", ic: "flame" }); return; }
-  const head = (recs.length > 1 ? recs.length + " catatan" : rp(r.amount)) + " tercatat" + (S.n >= 2 ? " · streak " + S.n + " hari" : "");
+  const head = (recs.length > 1 ? recs.length + " catatan" : rp(r.amount)) + " tercatat";
   if (r.type === "in") { affirm(head, `Rezeki masuk! Sisihkan 20% (${rpS(r.amount * 0.2)}) dulu untuk masa depanmu, sebelum terpakai.`, "y", undoFn); return; }
   const t = todayStr(), ws = weekStart(t), lws = addDays(ws, -7), span = Math.round((new Date(t) - new Date(ws)) / 864e5);
   const now7 = sumOut(ws, t, x => x.cat === r.cat), last7 = sumOut(lws, addDays(lws, span), x => x.cat === r.cat);
@@ -1060,22 +1053,22 @@ function photoRecs() {
 const sharedCount = r => r.photoId ? [...tx.values()].filter(x => x.photoId === r.photoId).length : 1;
 function usageTxt() { const P = photoRecs(); const b = P.reduce((a, r) => a + (r.psz || EST), 0); return { n: P.length, b, txt: P.length + " foto · ±" + (b >= 1048576 ? (b / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.round(b / 1024) + " KB") }; }
 function renderGalBtn() { const U = usageTxt(); $("galT").textContent = U.n ? "Galeri bukti · " + U.n : "Galeri bukti"; }
-function openGal() { $("affirm").hidden = true; galF = "all"; $("pQ").value = ""; renderGal(); $("ovP").classList.add("on"); }
+function openGal() { $("affirm").hidden = true; galF = "all"; $("pQ").value = ""; $("pFrom").value = ""; $("pTo").value = ""; renderGal(); $("ovP").classList.add("on"); }
 function closeGal() { $("ovP").classList.remove("on"); if (galObs) galObs.disconnect(); for (const u of galUrls.values()) URL.revokeObjectURL(u); galUrls.clear(); }
 function renderGal() {
   const U = usageTxt(), oldN = photoRecs().filter(r => r.date < addDays(todayStr(), -365) && !r.keep).length;
   $("pUse").textContent = `${U.txt} tersimpan` + (photoKeep === "none" ? " · foto baru tidak disimpan" : photoKeep === "12" ? " · foto >12 bulan dibersihkan (kecuali ☆)" : "");
   for (const b of $("pKeep").children) b.classList.toggle("on", b.dataset.k === photoKeep);
   $("pClean").hidden = !oldN; $("pClean").textContent = `Bersihkan ${oldN} foto lebih dari 12 bulan`;
-  const all = photoRecs(), months = [...new Set(all.map(r => (r.date || "").slice(0, 7)))].slice(0, 12);
-  $("pChips").innerHTML = [["all", "Semua"], ["star", "☆ Penting"], ...months.map(m => [m, MON[+m.slice(5) - 1].slice(0, 3) + " " + m.slice(2, 4)])].map(([k, l]) => `<button type="button" data-f="${k}" class="${galF === k ? "on" : ""}">${esc(l)}</button>`).join("");
+  const all = photoRecs(), pf = $("pFrom").value, pt = $("pTo").value;
+  $("pChips").innerHTML = [["all", "Semua"], ["star", "☆ Penting"], ["7", "7 hari"], ["30", "30 hari"]].map(([k, l]) => `<button type="button" data-f="${k}" class="${galF === k ? "on" : ""}">${esc(l)}</button>`).join("");
   const q = $("pQ").value.trim().toLowerCase(), qd = q.replace(/\D/g, "");
-  const list = all.filter(r => (galF === "all" || (galF === "star" ? r.keep : (r.date || "").startsWith(galF))) &&
+  const list = all.filter(r => (galF !== "star" || r.keep) && (!pf || r.date >= pf) && (!pt || r.date <= pt) &&
     (!q || (r.note || "").toLowerCase().includes(q) || ((CMAP[r.cat] || {}).nm || "").toLowerCase().includes(q) || (qd.length >= 3 && String(r.amount).includes(qd)) || fmtDate(r.date).toLowerCase().includes(q)));
   if (galObs) galObs.disconnect();
   galObs = "IntersectionObserver" in window ? new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { galObs.unobserve(e.target); loadThumb(e.target); } }, { root: $("ovP").querySelector(".sheet"), rootMargin: "200px" }) : null;
   let html = "", lastM = ""; 
-  for (const r of list) { const m = (r.date || "").slice(0, 7); if (galF === "all" && m !== lastM) { html += `<div class="pMon">${esc(MON[+m.slice(5) - 1] + " " + m.slice(0, 4))}</div>`; lastM = m; }
+  for (const r of list) { const m = (r.date || "").slice(0, 7); if (m !== lastM) { html += `<div class="pMon">${esc(MON[+m.slice(5) - 1] + " " + m.slice(0, 4))}</div>`; lastM = m; }
     const n = sharedCount(r);
     html += `<button type="button" class="pTile" data-id="${esc(r.id)}"><img alt="${esc(r.note || "Bukti")}">${r.keep ? '<span class="st">★</span>' : ""}${n > 1 ? `<span class="mt">${n} transaksi</span>` : ""}<span class="cap"><b>${r.type === "in" ? "+" : "−"}${esc(rpS(r.amount))}</b>${esc((r.note || (CMAP[r.cat] || {}).nm || "").slice(0, 22))} · ${esc(fmtDate(r.date).replace(/ \d{4}$/, ""))}</span></button>`; }
   $("pGrid").innerHTML = html || `<div class="empty" style="grid-column:1/-1">${all.length ? "Tidak ada yang cocok." : "Belum ada foto bukti. Pindai struk atau screenshot transfer saat mencatat."}</div>`;
@@ -1097,7 +1090,9 @@ $("galBtn").onclick = () => { $("ovSec").classList.remove("on"); openGal(); };
 $("pX").onclick = closeGal;
 $("ovP").addEventListener("click", e => { if (e.target === $("ovP")) closeGal(); });
 $("pQ").addEventListener("input", () => renderGal());
-$("pChips").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (b) { galF = b.dataset.f; renderGal(); } });
+$("pChips").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (!b) return; galF = b.dataset.f;
+  if (galF === "7" || galF === "30") { $("pFrom").value = addDays(todayStr(), -(+galF - 1)); $("pTo").value = todayStr(); } else { $("pFrom").value = ""; $("pTo").value = ""; } renderGal(); });
+$("pFrom").addEventListener("change", () => { galF = "all"; renderGal(); }); $("pTo").addEventListener("change", () => { galF = "all"; renderGal(); });
 $("pGrid").addEventListener("click", e => { const b = e.target.closest(".pTile"); if (!b) return; const r = tx.get(b.dataset.id); if (r && galUrls.get(r.id)) showViewer(r); });
 $("vStar").onclick = async () => { if (!viewRec) return; viewRec = await setKeep(viewRec, !viewRec.keep); $("vStar").classList.toggle("on", !!viewRec.keep); $("vStar").textContent = viewRec.keep ? "★ Penting" : "☆ Tandai penting"; renderGal(); toast(viewRec.keep ? "Ditandai penting: tidak ikut dibersihkan" : "Tanda penting dilepas"); };
 $("vOpen").onclick = () => { if (!viewRec) return; const id = viewRec.id; $("viewer").classList.remove("on"); $("vBar").hidden = true; closeGal(); openSheet(id); };
@@ -1418,8 +1413,8 @@ renderSec = function () {
     ["Kata sandi", "", `<button type="button" data-s="pass">Ubah</button>`],
     ["PIN", VAULT.hasPin() ? "Aktif" : "Belum", VAULT.hasPin() ? `<button type="button" data-s="vpin">Ganti</button><button type="button" data-s="vpinoff">Matikan</button>` : `<button type="button" class="pri" data-s="vpin">Pasang</button>`],
     ["Kode pemulihan", "", `<button type="button" data-s="vrec">Buat baru</button>`],
-    ["Buka di Catat cepat", "", `<button type="button" class="tog${localStorage.getItem("kQuick") !== "0" ? " on" : ""}" data-s="tq" aria-label="Buka di Catat cepat"><i></i></button>`],
-    ["Catat Kilat tanpa PIN", "", `<button type="button" class="tog${localStorage.getItem("kFlash") !== "0" ? " on" : ""}" data-s="tf" aria-label="Catat Kilat tanpa PIN saat aplikasi dibuka"><i></i></button>`],
+    ["Buka langsung Mode Kilat", "", `<button type="button" class="tog${localStorage.getItem("kQuick2") === "1" ? " on" : ""}" data-s="tq" aria-label="Buka langsung Mode Kilat setelah PIN"><i></i></button>`],
+    ["Mode Kilat tanpa PIN", "", `<button type="button" class="tog${localStorage.getItem("kFlash") !== "0" ? " on" : ""}" data-s="tf" aria-label="Catat Kilat tanpa PIN saat aplikasi dibuka"><i></i></button>`],
     ["Kunci otomatis", "", `<select id="lockMin" aria-label="Kunci otomatis">${[1, 5, 15].map(m => `<option value="${m}"${m === autoLock ? " selected" : ""}>${m} mnt</option>`).join("")}</select><button type="button" data-s="lock">Kunci</button>`],
     ...(GSYNC.has() ? [["Google Drive", GSYNC.on() ? ({ ok: "Tersinkron", busy: "Menyinkron…", tap: "Perlu masuk lagi", err: "Gagal" }[GSYNC.state()] || "Aktif") : "Mati", GSYNC.on() ? `<button type="button" class="pri" data-s="gsync">Sinkron</button><button type="button" data-s="gsoff">Matikan</button>` : `<button type="button" class="pri" data-s="gson">Nyalakan</button>`]] : []),
     ["Backup", days === null ? "Belum pernah" : days === 0 ? "Hari ini" : days + " hari lalu", `<button type="button" class="${bakOk ? "" : "pri"}" data-s="bak">Backup</button>`]];
@@ -1430,7 +1425,7 @@ renderSec = function () {
 $("ovSec").addEventListener("click", async e => {
   const b = e.target.closest("button[data-s]"); if (!b) return; const s = b.dataset.s;
   if (s === "lock") { location.reload(); }
-  if (s === "tq" || s === "tf") { const k = s === "tq" ? "kQuick" : "kFlash"; try { localStorage.setItem(k, localStorage.getItem(k) !== "0" ? "0" : "1"); } catch (er) {} renderSec(); }
+  if (s === "tq" || s === "tf") { try { if (s === "tq") localStorage.setItem("kQuick2", localStorage.getItem("kQuick2") === "1" ? "0" : "1"); else localStorage.setItem("kFlash", localStorage.getItem("kFlash") !== "0" ? "0" : "1"); } catch (er) {} renderSec(); }
   if (s === "gson") GSYNC.enable();
   if (s === "gsync") GSYNC.sync(true);
   if (s === "gsoff") GSYNC.disable();
@@ -1477,11 +1472,14 @@ function renderQuick() {
   $("qGo").textContent = qs.type === "in" ? "Simpan pemasukan" : "Simpan pengeluaran";
 }
 function qClearPhoto() { qs.photo = qs.phash = qs.refh = null; $("qPh").hidden = true; $("qImg").removeAttribute("src"); }
-function showQuick(focus) { $("qmode").hidden = false; $("qAmt").value = ""; $("qNote").value = ""; $("qNet").textContent = ""; qs.type = "out"; qs.cat = QDEF.out; qClearPhoto(); renderQuick(); if (focus) $("qAmt").focus(); }
+function showQuick(focus) { $("qmode").hidden = false; $("qAmt").value = ""; $("qNote").value = ""; $("qNet").textContent = ""; qs.type = "out"; qs.cat = QDEF.out; qs.manual = false; qClearPhoto(); renderQuick(); if (focus) $("qAmt").focus(); }
 function hideQuick() { $("qmode").hidden = true; setView("cat"); }
 $("qAmt").addEventListener("input", renderQuick);
-$("qSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { qs.type = b.dataset.t; qs.cat = QDEF[qs.type]; renderQuick(); } });
-$("qCat").addEventListener("change", e => { qs.cat = e.target.value; renderQuick(); });
+$("qSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { qs.type = b.dataset.t; qs.manual = false; qs.cat = noteCat($("qNote").value, qs.type) || QDEF[qs.type]; renderQuick(); } });
+$("qCat").addEventListener("change", e => { qs.cat = e.target.value; qs.manual = true; renderQuick(); });
+// tebak kategori dari catatan (mis. "kopi" → Makan & minum), selama kategori belum dipilih sendiri
+function noteCat(t, type) { const M = type === "in" ? QIN : QK; for (const k in M) if (M[k].test(t)) return k; return null; }
+$("qNote").addEventListener("input", () => { if (qs.manual) return; const k = noteCat($("qNote").value, qs.type); qs.cat = k || QDEF[qs.type]; renderQuick(); });
 $("qNote").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("qGo").click(); } });
 $("qGo").onclick = async () => {
   const amount = +digitsOf($("qAmt").value); if (!amount) return; const netB = totals().net; const note = $("qNote").value.trim().slice(0, 80);
@@ -1490,12 +1488,13 @@ $("qGo").onclick = async () => {
   if (qs.photo) { const d = findDup(rec, qs.phash, null); if (d && !(await ask("Bukti ini sepertinya sudah pernah dicatat", "Ada catatan yang mirip. Harap cek kembali agar tidak dobel catat.", [d], "Tetap simpan?"))) return;
     try { await DB.setPhoto(rec.id, qs.photo); rec.photo = true; rec.psz = qs.photo.size; } catch (e) {} }
   const before = streakInfo(); put(rec); $("qAmt").value = ""; $("qNote").value = ""; qClearPhoto(); qkPop($("qAmtW"));
-  afterRecord([rec], before, () => { drop(rec.id); renderQuick(); }); renderQuick();
-  const netA = totals().net, d = netA - netB; $("qNet").className = "qkMsg d"; $("qNet").textContent = `✓ Tersimpan · Total aset ${rp(netA)} (${d >= 0 ? "+" : "−"}${rpS(Math.abs(d))})`;
+  afterRecord([rec], before, null, true); renderQuick(); qs.manual = false; qs.cat = QDEF[qs.type]; renderQuick();
+  const netA = totals().net, d = netA - netB; $("qNet").className = "qkMsg d";
+  $("qNet").innerHTML = `✓ ${esc(rp(amount))} tersimpan · Total aset ${esc(rp(netA))} (${d >= 0 ? "+" : "−"}${esc(rpS(Math.abs(d)))}) <button type="button" class="qkUndo" id="qUndo">Batalkan</button>`;
+  $("qUndo").onclick = () => { drop(rec.id); $("qNet").textContent = "Dibatalkan"; renderQuick(); };
 };
 $("qFull").onclick = hideQuick;
-$("qHist").onclick = () => openHist(todayStr());
-$("qMore").onclick = () => { const a = +digitsOf($("qAmt").value), t = qs.type, c = qs.cat, n = $("qNote").value; hideQuick(); openSheet(null, false).then(() => { tcat = c; setType(t); if (a) $("amount").value = a.toLocaleString("id-ID"); $("note").value = n; }); };
+$("qHist").onclick = () => openHist();
 // foto struk: langsung pemilih foto; hasil dibaca ke bentuk sederhana ini
 async function qReadImage(file) {
   $("qPh").hidden = false; $("qPhT").textContent = "Membaca struk di HP…"; qs.photo = null;
@@ -1518,32 +1517,55 @@ $("qFile").addEventListener("change", e => { const f = [...(e.target.files || []
 $("homeFile").addEventListener("change", e => { const f = [...(e.target.files || [])]; e.target.value = ""; photoPicked(f); });
 $("qPhX").onclick = () => { qClearPhoto(); };
 $("quickBtn").onclick = () => { $("ovSec").classList.remove("on"); showQuick(true); };
-/* ---- riwayat per tanggal ---- */
-let histDate = null;
-function openHist(d) { histDate = d || todayStr(); $("q").value = ""; $("hDate").value = histDate; renderHist(); $("ovHist").classList.add("on"); }
+/* ---- pilihan rentang tanggal (Riwayat & Grafik) ---- */
+function preRange(p) {
+  const t = todayStr(), mo = t.slice(0, 7);
+  if (p === "today") return [t, t]; if (p === "yest") { const y = addDays(t, -1); return [y, y]; } if (p === "7") return [addDays(t, -6), t];
+  if (p === "month") return [mo + "-01", t];
+  const d = new Date(+mo.slice(0, 4), +mo.slice(5) - 2, 1), lm = d.getFullYear() + "-" + pad(d.getMonth() + 1); return [lm + "-01", addDays(mo + "-01", -1)];
+}
+function rangeCtl(p, st, onCh) {
+  const sync = () => { $(p + "From").value = st.from; $(p + "To").value = st.to; for (const b of $(p + "Pre").children) b.classList.toggle("on", b.dataset.p === st.pre); };
+  $(p + "Pre").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (!b) return; st.pre = b.dataset.p; [st.from, st.to] = preRange(st.pre); sync(); onCh(); });
+  for (const k of ["From", "To"]) $(p + k).addEventListener("change", () => { const v = $(p + k).value; if (!v) return; st[k === "From" ? "from" : "to"] = v; if (st.from > st.to) { if (k === "From") st.to = st.from; else st.from = st.to; } st.pre = ""; sync(); onCh(); });
+  return sync;
+}
+const hist = { pre: "today", from: null, to: null };
+const histSync = rangeCtl("h", hist, () => renderHist());
+function openHist(from, to, pre, q) { hist.pre = pre || (from ? "" : "today"); [hist.from, hist.to] = from ? [from, to || from] : preRange("today"); $("q").value = q || ""; histSync(); renderHist(); $("ovHist").classList.add("on"); }
 function renderHist() {
-  if (!$("ovHist").classList.contains("on") && histDate === null) return;
-  const d = histDate || todayStr(), q = $("q").value.trim().toLowerCase(), ft = $("ft").value;
-  const [y, m, dd] = d.split("-").map(Number), dt = new Date(y, m - 1, dd);
-  $("hDateL").textContent = d === todayStr() ? "Hari ini" : d === addDays(todayStr(), -1) ? "Kemarin" : HARI[dt.getDay()] + ", " + dd + " " + MON[m - 1].slice(0, 3) + " " + y;
-  const base = q ? [...tx.values()].filter(r => (r.note || "").toLowerCase().includes(q) || (CMAP[r.cat]?.nm || "").toLowerCase().includes(q)) : [...tx.values()].filter(r => r.date === d);
+  if (!hist.from) return;
+  const q = $("q").value.trim().toLowerCase(), ft = $("ft").value;
+  const base = [...tx.values()].filter(r => r.date >= hist.from && r.date <= hist.to && (!q || (r.note || "").toLowerCase().includes(q) || (CMAP[r.cat]?.nm || "").toLowerCase().includes(q)));
   const vis = base.filter(r => ft === "all" || r.type === ft).sort((a, b) => b.date.localeCompare(a.date) || (b.ts || 0) - (a.ts || 0));
   const o = vis.reduce((s2, r) => s2 + (r.type === "out" ? r.amount : 0), 0), i2 = vis.reduce((s2, r) => s2 + (r.type === "in" ? r.amount : 0), 0);
-  $("hSum").innerHTML = vis.length ? `<span>Keluar <b class="o">${esc(rp(o))}</b></span><span>Masuk <b class="i">${esc(rp(i2))}</b></span>` : "";
-  $("hPrev").disabled = $("hNext").disabled = !!q;
-  $("list").innerHTML = vis.length ? txGroupsHTML(vis) : `<div class="empty">${q ? "Tidak ada yang cocok." : "Belum ada catatan di tanggal ini."}</div>`;
+  $("hSum").innerHTML = vis.length ? `<span>${vis.length} catatan</span><span>Keluar <b class="o">${esc(rp(o))}</b></span><span>Masuk <b class="i">${esc(rp(i2))}</b></span>` : "";
+  $("list").innerHTML = vis.length ? txGroupsHTML(vis) : `<div class="empty">${q ? "Tidak ada yang cocok di rentang ini." : "Belum ada catatan di rentang ini."}</div>`;
 }
-$("hPrev").onclick = () => { histDate = addDays(histDate, -1); $("hDate").value = histDate; renderHist(); };
-$("hNext").onclick = () => { histDate = addDays(histDate, 1); $("hDate").value = histDate; renderHist(); };
-$("hDate").addEventListener("change", () => { if ($("hDate").value) { histDate = $("hDate").value; renderHist(); } });
 $("hX").onclick = () => $("ovHist").classList.remove("on");
 $("ovHist").addEventListener("click", e => { if (e.target === $("ovHist")) $("ovHist").classList.remove("on"); });
-$("histBtn").onclick = () => openHist(todayStr());
-/* ---- grafik bulanan ---- */
-function renderGraphHead() { $("grMon").textContent = MON[ym[1]] + " " + ym[0]; }
-$("graphBtn").onclick = () => { renderGraphHead(); $("ovGraph").classList.add("on"); };
-$("grPrev").onclick = () => { $("prev").click(); renderGraphHead(); };
-$("grNext").onclick = () => { $("next").click(); renderGraphHead(); };
+$("histBtn").onclick = () => openHist();
+$("q").setAttribute("placeholder", "Cari catatan atau kategori");
+/* ---- grafik per rentang (harian; bulanan bila lebih dari 2 bulan) ---- */
+const gr = { pre: "month", from: null, to: null };
+const grSync = rangeCtl("gr", gr, () => renderGraph());
+function renderGraph() {
+  const rows = [...tx.values()].filter(r => r.date >= gr.from && r.date <= gr.to);
+  let tin = 0, tout = 0; const byCat = {}; for (const r of rows) { if (r.type === "in") tin += r.amount; else { tout += r.amount; byCat[r.cat] = (byCat[r.cat] || 0) + r.amount; } }
+  const nDays = Math.round((new Date(gr.to) - new Date(gr.from)) / 864e5) + 1, monthly = nDays > 62, keys = [];
+  if (monthly) { let d = new Date(+gr.from.slice(0, 4), +gr.from.slice(5, 7) - 1, 1); while (d <= new Date(gr.to)) { keys.push(d.getFullYear() + "-" + pad(d.getMonth() + 1)); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); } }
+  else for (let k = 0; k < nDays; k++) keys.push(addDays(gr.from, k));
+  const val = {}; for (const r of rows) if (r.type === "out") { const k = monthly ? r.date.slice(0, 7) : r.date; val[k] = (val[k] || 0) + r.amount; }
+  const mx = Math.max(1, ...keys.map(k => val[k] || 0));
+  $("grBars").innerHTML = keys.map(k => { const v = val[k] || 0; return `<i class="${v ? "" : "z"}" style="height:${v ? Math.max(4, v / mx * 100) : 2}%" title="${esc((monthly ? MON[+k.slice(5) - 1] : fmtDate(k)) + ": " + rp(v))}"></i>`; }).join("");
+  const lab = k => monthly ? MON[+k.slice(5) - 1].slice(0, 3) : +k.slice(8) + " " + MON[+k.slice(5, 7) - 1].slice(0, 3);
+  $("grAx").innerHTML = keys.length === 1 ? `<span>${esc(lab(keys[0]))}</span>` : `<span>${esc(lab(keys[0]))}</span><span>${esc(lab(keys[keys.length - 1]))}</span>`;
+  $("grSum").innerHTML = `<span>Keluar <b class="o">${esc(rp(tout))}</b></span><span>Masuk <b class="i">${esc(rp(tin))}</b></span>` + (tout && !monthly && nDays > 1 ? `<span>±${esc(rpS(tout / nDays))}/hari</span>` : "");
+  const ent = Object.entries(byCat).sort((a, b) => b[1] - a[1]); $("grCnt").textContent = ent.length ? ent.length + " kategori" : "";
+  $("grCats").innerHTML = ent.length ? ent.map(([k, v]) => { const c = CMAP[k] || CMAP.lain, p = v / tout * 100; return `<button type="button" class="gCat" data-k="${esc(k)}"><div class="dot" style="background:${c.c}">${ico(k)}</div><b>${esc(c.nm)} <small style="color:var(--mute);font-weight:500">${Math.round(p)}%</small></b><em>${esc(rp(v))}</em><div class="br"><i style="width:${Math.max(2, p)}%;background:${c.c}"></i></div></button>`; }).join("") : `<div class="empty">Belum ada pengeluaran di rentang ini.</div>`;
+}
+$("grCats").addEventListener("click", e => { const b = e.target.closest(".gCat"); if (!b) return; openHist(gr.from, gr.to, gr.pre, (CMAP[b.dataset.k] || {}).nm || ""); });
+$("graphBtn").onclick = () => { if (!gr.from) [gr.from, gr.to] = preRange(gr.pre); grSync(); renderGraph(); $("ovGraph").classList.add("on"); };
 $("grX").onclick = () => $("ovGraph").classList.remove("on");
 $("ovGraph").addEventListener("click", e => { if (e.target === $("ovGraph")) $("ovGraph").classList.remove("on"); });
 $("grMore").onclick = () => { $("ovGraph").classList.remove("on"); setView("dia"); };
@@ -1569,7 +1591,8 @@ function showFlash(pre) {
 }
 $("flAmt").addEventListener("input", renderFlash);
 $("flSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { flash.type = b.dataset.t; flash.cat = QDEF[flash.type]; renderFlash(); } });
-$("flCat").addEventListener("change", e => { flash.cat = e.target.value; renderFlash(); });
+$("flCat").addEventListener("change", e => { flash.cat = e.target.value; flash.manual = true; renderFlash(); });
+$("flNote").addEventListener("input", () => { if (flash.manual) return; flash.cat = noteCat($("flNote").value, flash.type) || QDEF[flash.type]; renderFlash(); });
 $("flNote").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("flGo").click(); } });
 let flashN = 0;
 $("flGo").onclick = async () => {
@@ -1739,9 +1762,18 @@ function badges() {
   return out;
 }
 function renderBadges() {
-  const b = badges();
-  $("achSec").hidden = !b.length;
-  $("ach").innerHTML = b.map(x => `<div class="badge" style="--c1:${x.c[0]};--c2:${x.c[1]}"><small>${esc(x.t)}</small><b>${esc(x.v)}</b><span>${esc(x.d)}</span><div class="bar2"><i style="width:${Math.max(3, Math.min(100, x.p))}%"></i></div></div>`).join("");
+  const b = badges(), B = k => b.find(x => x.k === k), G = ageCompare(), grp = G ? G.grp : null;
+  const T = totals(), inc = avgMonthly("i"), exp = avgMonthly("o");
+  const pill = (lbl, x) => x ? `<div class="posP"><span>${esc(lbl)}</span><b>${esc(x.v)}</b><div class="posB"><i style="width:${Math.max(3, Math.min(100, x.p))}%"></i></div></div>` : `<div class="posP off"><span>${esc(lbl)}</span><b>–</b><div class="posB"></div></div>`;
+  const rows = [];
+  if (T.net > 0 || B("aset")) rows.push({ ic: "invest", c: "#43d6c9", t: "Total aset", v: rpS(Math.max(0, T.net)), a: B("aset"), s: B("agew") });
+  if (inc > 0) rows.push({ ic: "down", c: "#8fa2ff", t: "Pemasukan / bulan", v: rpS(inc), a: B("inc"), s: B("agei") });
+  if (inc > 0) { const sr = Math.round((inc - exp) / inc * 100), ir = T.A > 0 ? Math.round(T.inv / T.A * 100) : 0;
+    rows.push({ ic: "target", c: "#ffc23d", t: "Menabung & investasi", v: "3 bulan terakhir", sav: { sr, ir, inv: T.inv } }); }
+  $("achSec").hidden = !rows.length;
+  $("ach").innerHTML = rows.map(r => `<div class="posR"><div class="posH"><i style="background:${r.c}26;color:${r.c}"><svg><use href="#i-${r.ic}"/></svg></i><b>${esc(r.t)}</b><span>${esc(r.v)}</span></div>` +
+    (r.sav ? `<div class="posG">${pill("Disisihkan", { v: r.sav.sr + "%", p: Math.max(0, r.sav.sr) / 30 * 100 })}${pill("Di investasi", { v: r.sav.ir + "%", p: r.sav.ir })}</div><p class="posN">${r.sav.sr >= 20 ? "Di atas patokan umum 20% dari pemasukan." : "Patokan umum: sisihkan minimal 20% dari pemasukan."}</p>`
+      : `<div class="posG">${pill("Indonesia", r.a)}${pill(grp ? "Seusia " + grp : "Seusia", r.s)}</div>`) + `</div>`).join("");
 }
 let notifShown = false;
 async function maybeNotify() {
@@ -2253,7 +2285,7 @@ $("aAdd").onclick = () => openAsset();
 $("aList").addEventListener("click", e => { const b = e.target.closest(".asset"); if (!b) return; if (b.dataset.kas) openKas(); else openAsset(b.dataset.aid); });
 $("kSet").onclick = openKas;
 $("notifX").onclick = () => { $("notif").hidden = true; };
-$("mbars").addEventListener("click", e => { const b = e.target.closest(".m"); if (b) { selM = +b.dataset.m; renderAset(); } });
+$("mbars").addEventListener("click", e => { const b = e.target.closest(".m"); if (b) { selM = +b.dataset.m; renderMonths12(); } });
 $("aSeg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setAKind(b.dataset.k); });
 $("aChips").addEventListener("change", e => { aType = e.target.value; setAKind(aKind); });
 $("aVal").addEventListener("input", e => fmtIn(e.target));
@@ -2485,7 +2517,7 @@ async function connectCloud() { return null; }
   await loadState();
   if (msGot === undefined) msGot = null;
   if (STANDALONE) { try { await VAULT.ensureInbox(); } catch (e) {} }
-  ready = true; await genRecurring(); render(); if (STANDALONE && GSYNC.on()) { GSYNC.setState(GSYNC.valid() ? "busy" : "tap"); setTimeout(() => GSYNC.sync(false), 1200); } if (STANDALONE) setTimeout(drainInbox, 600); if (!profile || !window.__thmSet) showOnb(); else maybeAutoClean(); if (STANDALONE && localStorage.getItem("kQuick") !== "0" && $("onb").hidden) showQuick(); setPriv(PRIV); loadMarket().then(maybeNotify);
+  ready = true; await genRecurring(); render(); if (STANDALONE && GSYNC.on()) { GSYNC.setState(GSYNC.valid() ? "busy" : "tap"); setTimeout(() => GSYNC.sync(false), 1200); } if (STANDALONE) setTimeout(drainInbox, 600); if (!profile || !window.__thmSet) showOnb(); else maybeAutoClean(); if (STANDALONE && localStorage.getItem("kQuick2") === "1" && $("onb").hidden) showQuick(); setPriv(PRIV); loadMarket().then(maybeNotify);
   if (DB.cloud) DB.watch(list => { tx = new Map(list.map(r => [r.id, r])); render(); }, al => { assets = new Map(al.map(a => [a.id, a])); render(); });
   let persisted = false; try { persisted = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false; } catch (e) {}
   let last = null; try { last = await DB.getMeta("lastBackup"); } catch (e) {} lastBackupAt = +last || 0; render();

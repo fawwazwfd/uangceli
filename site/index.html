@@ -180,6 +180,18 @@ main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08
 .qkMsg{text-align:center;font-size:13px;font-weight:700;color:var(--soft);min-height:18px}.qkMsg.d{color:var(--a2)}
 .qkPh{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:rgb(var(--ov) / .06);font-size:13px}.qkPh[hidden]{display:none}.qkPh img{width:44px;height:44px;border-radius:10px;object-fit:cover}.qkPh span{flex:1}.qkPh button{border:0;background:none;color:var(--mute);font-weight:700}
 .tog{width:52px;height:32px;border-radius:99px;border:0;background:rgb(var(--ov) / .18);position:relative;padding:0!important;min-height:32px!important}.tog i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}.tog.on{background:linear-gradient(135deg,var(--a1),var(--a2))!important}.tog.on i{left:23px}
+.rng{display:grid;gap:8px;margin:2px 0 10px}.rng .dchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rng .dchips::-webkit-scrollbar{display:none}
+.rngD{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rngD label{display:flex;flex-direction:column;gap:2px;padding:6px 12px;border-radius:14px;background:rgb(var(--ov) / .06);font-size:11.5px;color:var(--mute)}.rngD input{background:none;border:0;color:var(--ink);font:700 15px var(--font);padding:0;min-height:24px;width:100%}
+.gPanel{padding:14px 12px 10px}.gBars{display:flex;align-items:flex-end;gap:2px;height:150px}.gBars i{flex:1;min-width:2px;border-radius:4px 4px 1px 1px;background:linear-gradient(180deg,#ff9a85,#ff5a44);opacity:.9}.gBars i.z{background:rgb(var(--ov) / .12)}
+.gAx{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin-top:6px}
+.gH{display:flex;justify-content:space-between;font-size:16px;margin:16px 2px 8px}.gH span{font-size:12.5px;color:var(--mute);font-weight:500}
+.gCats{display:grid;gap:6px}.gCat{display:grid;grid-template-columns:36px 1fr auto;gap:4px 10px;align-items:center;width:100%;text-align:left;border:0;background:rgb(var(--ov) / .05);border-radius:14px;padding:9px 12px;color:var(--ink);font:inherit}
+.gCat .dot{width:36px;height:36px;border-radius:11px;grid-row:span 2;display:grid;place-items:center;color:#0b1433}.gCat .dot svg{width:18px;height:18px}.gCat b{font-size:14px}.gCat em{font-style:normal;font-weight:700;font-size:14px}.gCat .br{grid-column:2/4;height:5px;border-radius:5px;background:rgb(var(--ov) / .08);overflow:hidden}.gCat .br i{display:block;height:100%;border-radius:5px}
+.qkUndo{border:0;background:none;color:var(--a1);font:800 13px var(--font);text-decoration:underline;padding:4px}
+#ach.ach{display:grid;grid-template-columns:1fr!important;gap:8px}.posR{border-radius:18px;padding:12px 14px;background:rgb(var(--ov) / .045);border:1px solid rgb(var(--ov) / .08)}
+.posH{display:flex;align-items:center;gap:10px}.posH i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none}.posH i svg{width:17px;height:17px}.posH b{flex:1;font-size:15px}.posH span{font-size:13px;color:var(--soft);font-weight:600}
+.posG{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.posP span{display:block;font-size:11.5px;color:var(--mute)}.posP b{display:block;font:800 19px var(--disp);margin:1px 0 5px}.posP.off b{color:var(--mute)}
+.posB{height:5px;border-radius:5px;background:rgb(var(--ov) / .1);overflow:hidden}.posB i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--a1),var(--a2))}.posN{margin:8px 0 0;font-size:12px;color:var(--mute)}
 .grab{position:relative}.grab::before{content:"";position:absolute;inset:-14px -90px}
 .sheet.drag{animation:none;transition:none}.sheet.back{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .lock,.qmode,.flash,.instG,.onb{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -608,7 +620,7 @@ body.hasBottomNav .toast,body.hasBottomNav .affirm{bottom:calc(84px + env(safe-a
 .flPh button{border:0;border-radius:10px;min-height:34px;padding:0 10px;font-weight:700;background:rgb(var(--ov) / .1);color:var(--ink)}
 .pillRow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}.pillRow .rutinBtn{margin:0}
 #attStar{font-size:18px;min-width:44px;color:var(--mute)}#attStar[aria-pressed=true]{color:#ffd84d;background:#ffd84d22}
-.sheet.tall{max-height:92vh;overflow:auto}
+.sheet.tall{max-height:92vh;max-height:92dvh;overflow:auto;-webkit-overflow-scrolling:touch}
 .pHead{display:flex;justify-content:space-between;align-items:center;gap:10px}.pHead h2{margin:0}
 .pHead .cancel{min-height:38px}
 #pQ{width:100%}
@@ -868,12 +880,6 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
     </div>
   </section>
 
-  <section class="sec">
-    <h2>Pemasukan vs pengeluaran <span>12 bulan terakhir</span></h2>
-    <div class="panel"><div class="mbars" id="mbars"></div>
-      <div class="mkey"><span style="--c:var(--in)">Pemasukan</span><span style="--c:var(--out)">Pengeluaran</span></div><div class="mdet" id="mdet"></div><div class="note" style="margin-top:4px">Ketuk batang untuk melihat rincian bulannya.</div>
-    </div>
-  </section>
 
   <section class="sec">
     <h2>Aset & utang <span id="aCnt"></span></h2>
@@ -899,6 +905,12 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
       <div class="lgd" id="dLgd"></div>
     </div>
     <div class="dlist" id="dTx" style="margin-top:12px"></div>
+  </section>
+  <section class="sec">
+    <h2>Pemasukan vs pengeluaran <span>12 bulan terakhir</span></h2>
+    <div class="panel"><div class="mbars" id="mbars"></div>
+      <div class="mkey"><span style="--c:var(--in)">Pemasukan</span><span style="--c:var(--out)">Pengeluaran</span></div><div class="mdet" id="mdet"></div><div class="note" style="margin-top:4px">Ketuk batang untuk melihat rincian bulannya.</div>
+    </div>
   </section>
 </main>
 
@@ -1020,14 +1032,14 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
 
 <div class="qmode" id="qmode" hidden role="dialog" aria-label="Catat cepat">
   <div class="qk">
-    <div class="qkBar"><b class="qkT" id="qT">Catat cepat</b><button type="button" class="qkLink" id="qFull">Mode lengkap ›</button></div>
+    <div class="qkBar"><b class="qkT" id="qT">Mode Kilat ⚡</b><button type="button" class="qkLink" id="qFull">Mode lengkap ›</button></div>
     <div class="seg qkSeg" id="qSeg"><button type="button" class="out on" data-t="out">Keluar</button><button type="button" class="in" data-t="in">Masuk</button></div>
     <div class="qkPh" id="qPh" hidden><img id="qImg" alt="Foto struk"><span id="qPhT"></span><button type="button" id="qPhX">Lepas</button></div>
     <label class="qkAmt" id="qAmtW"><span>Rp</span><input id="qAmt" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" aria-label="Jumlah" enterkeyhint="done"></label>
     <label class="qkCat" id="qCatW"><i id="qCatI"></i><span id="qCatN"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><select id="qCat" aria-label="Kategori"></select></label>
     <input id="qNote" class="qkNote" maxlength="80" placeholder="Catatan (opsional)" autocomplete="off" enterkeyhint="done">
     <button type="button" class="save qkGo" id="qGo" disabled>Simpan</button>
-    <div class="qkSub"><label class="qkBtn"><input type="file" id="qFile" accept="image/*" multiple hidden><span>📷</span>Foto struk</label><button type="button" class="qkBtn" id="qHist"><span>🕘</span>Hari ini</button><button type="button" class="qkBtn" id="qMore"><span>⋯</span>Detail</button></div>
+    <div class="qkSub"><label class="qkBtn"><input type="file" id="qFile" accept="image/*" multiple hidden><span>📷</span>Foto struk</label><button type="button" class="qkBtn" id="qHist"><span>🕘</span>Hari ini</button></div>
     <div class="qkMsg" id="qNet"></div>
   </div>
 </div>
@@ -1051,6 +1063,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
     <p class="note" id="pUse" style="margin:0 0 10px"></p>
     <input id="pQ" class="txt" placeholder="Cari: indomaret, transfer, 45000…" autocomplete="off" aria-label="Cari bukti">
     <div class="dchips" id="pChips" style="margin-top:10px"></div>
+    <div class="rngD" style="margin-top:8px"><label><span>Dari</span><input type="date" id="pFrom"></label><label><span>Sampai</span><input type="date" id="pTo"></label></div>
     <div class="pGrid" id="pGrid"></div>
     <div class="pSet">
       <b>Simpan foto bukti</b>
@@ -1107,7 +1120,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
 
 <div class="flash" id="flash" hidden role="dialog" aria-modal="true" aria-labelledby="flT">
   <div class="qk">
-    <div class="qkBar"><b class="qkT" id="flT">Catat Kilat 🔒</b><button type="button" class="qkLink" id="flOpen">Buka aplikasi ›</button></div>
+    <div class="qkBar"><b class="qkT" id="flT">Mode Kilat ⚡</b><button type="button" class="qkLink" id="flOpen">Buka aplikasi ›</button></div>
     <div class="seg qkSeg" id="flSeg"><button type="button" class="out on" data-t="out">Keluar</button><button type="button" class="in" data-t="in">Masuk</button></div>
     <div class="qkPh" id="flPh" hidden><img id="flImg" alt="Foto struk"><span id="flPhT"></span><button type="button" id="flPhX">Lepas</button></div>
     <label class="qkAmt" id="flAmtW"><span>Rp</span><input id="flAmt" inputmode="numeric" pattern="[0-9]*" placeholder="0" autocomplete="off" aria-label="Jumlah" enterkeyhint="done"></label>
@@ -1139,7 +1152,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
     <div class="grab"></div>
     <div class="pHead"><h2 id="secT">Pengaturan</h2><button type="button" class="cancel" id="secX">Tutup</button></div>
     <div class="tgrid">
-      <button type="button" id="quickBtn"><i>⚡</i>Catat cepat</button>
+      <button type="button" id="quickBtn"><i>⚡</i>Mode Kilat</button>
       <button type="button" id="setB"><i>🎯</i>Anggaran</button>
       <button type="button" id="galBtn"><i>📎</i><span id="galT">Galeri bukti</span></button>
       <button type="button" id="flHelpBtn"><i>📲</i>Pintasan</button>
@@ -1170,7 +1183,8 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
   <div class="sheet tall">
     <div class="grab"></div>
     <div class="pHead"><h2 id="hT">Riwayat</h2><button type="button" class="cancel" id="hX">Tutup</button></div>
-    <div class="hNav"><button type="button" id="hPrev" aria-label="Hari sebelumnya">‹</button><label class="hDate"><span id="hDateL"></span><input type="date" id="hDate" aria-label="Pilih tanggal"></label><button type="button" id="hNext" aria-label="Hari berikutnya">›</button></div>
+    <div class="rng"><div class="dchips" id="hPre"><button type="button" data-p="today">Hari ini</button><button type="button" data-p="yest">Kemarin</button><button type="button" data-p="7">7 hari</button><button type="button" data-p="month">Bulan ini</button><button type="button" data-p="lmonth">Bulan lalu</button></div>
+    <div class="rngD"><label><span>Dari</span><input type="date" id="hFrom"></label><label><span>Sampai</span><input type="date" id="hTo"></label></div></div>
     <div class="hSum" id="hSum"></div>
     <div class="search"><input id="q" type="search" placeholder="Cari di semua tanggal" aria-label="Cari transaksi" autocomplete="off"><select id="ft" aria-label="Saring jenis"><option value="all">Semua</option><option value="out">Keluar</option><option value="in">Masuk</option></select></div>
     <div id="list"></div>
@@ -1182,18 +1196,13 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
   <div class="sheet tall">
     <div class="grab"></div>
     <div class="pHead"><h2 id="grT">Grafik</h2><button type="button" class="cancel" id="grX">Tutup</button></div>
-    <div class="hNav"><button type="button" id="grPrev" aria-label="Bulan sebelumnya">‹</button><span class="hDate" id="grMon"></span><button type="button" id="grNext" aria-label="Bulan berikutnya">›</button></div>
-  <section class="sec">
-    <h2>Pengeluaran harian <span id="avg"></span></h2>
-    <div class="panel"><div class="days" id="days" aria-hidden="true"></div><div class="daysx"><span>1</span><span id="dmid"></span><span id="dlast"></span></div></div>
-  </section>
-
-  <section class="sec">
-    <h2>Per kategori <span id="catSum"></span></h2>
-    <div class="panel"><div class="catwrap" id="catwrap"><div class="donut"><svg viewBox="0 0 42 42" id="donut"></svg><div id="donutC"></div></div><div class="cats" id="cats"></div></div><div class="empty" id="catEmpty" hidden></div></div>
-  </section>
-
-    <button type="button" class="rstLink" id="grMore">Pilih rentang tanggal lain <b>›</b></button>
+    <div class="rng"><div class="dchips" id="grPre"><button type="button" data-p="today">Hari ini</button><button type="button" data-p="yest">Kemarin</button><button type="button" data-p="7">7 hari</button><button type="button" data-p="month">Bulan ini</button><button type="button" data-p="lmonth">Bulan lalu</button></div>
+    <div class="rngD"><label><span>Dari</span><input type="date" id="grFrom"></label><label><span>Sampai</span><input type="date" id="grTo"></label></div></div>
+    <div class="hSum" id="grSum"></div>
+    <div class="panel gPanel"><div class="gBars" id="grBars"></div><div class="gAx" id="grAx"></div></div>
+    <h3 class="gH">Per kategori <span id="grCnt"></span></h3>
+    <div id="grCats" class="gCats"></div>
+    <button type="button" class="rstLink" id="grMore">Analisis lengkap di Diagram <b>›</b></button>
   </div>
 </div>
 
