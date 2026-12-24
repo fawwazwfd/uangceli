@@ -1,7 +1,7 @@
 /* Service worker: simpan seluruh aplikasi + pembaca foto agar bisa dibuka tanpa internet. */
 const VERSION = "__BUILD__";
 const CACHE = "keuanganku-" + VERSION;
-const SHELL = ["./", "index.html", "app.js", "parse.js", "market.json", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "privacy.html", "terms.html", "config.js", "legal.js"];
+const SHELL = ["./", "index.html", "app.js", "parse.js", "market.json", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "privacy.html", "terms.html", "config.js", "legal.js", "oauth.html", "oauth.js"];
 const OCR = ["vendor/tesseract.min.js", "vendor/worker.min.js", "vendor/tesseract-core-simd-lstm.wasm.js", "vendor/tesseract-core-lstm.wasm.js", "vendor/lang/ind.traineddata.gz", "vendor/lang/eng.traineddata.gz"];
 
 self.addEventListener("install", e => {

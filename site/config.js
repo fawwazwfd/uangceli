@@ -2,5 +2,7 @@
 window.KEU = {
   nama: "[NAMA PENGEMBANG]",
   email: "[EMAIL KONTAK]",
-  versi: "1.0.0"
+  versi: "1.1.0",
+  // Client ID OAuth Google untuk sinkron Google Drive (kosong = fitur disembunyikan)
+  googleClientId: ""
 };

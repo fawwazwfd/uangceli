@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://www.googleapis.com; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Keuanganku</title>
@@ -152,6 +152,10 @@ main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08
 .grab{width:42px;height:5px;border-radius:5px;background:rgb(var(--ov) / .149);margin:0 auto 12px}
 .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}.tgrid button,.tgrid label{border:1px solid rgb(var(--ov) / .086);background:rgb(var(--ov) / .04);color:var(--ink);border-radius:16px;min-height:72px;padding:8px 4px;font:600 13px var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.15;text-align:center}.tgrid i{font-style:normal;font-size:21px}.tgrid [hidden]{display:none}.secH{font-size:13px;color:var(--mute);margin:4px 2px 8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
 #afS:empty{display:none}
+#ovRst,#ovPw,#ovQ{z-index:90}
+.rstLink{display:block;margin:14px auto 0;border:0;background:none;color:var(--soft);font:500 14px var(--font);min-height:40px}.rstLink b{color:var(--a1)}
+.rstBts{display:grid;gap:8px;margin-top:14px}.rstBts>*{min-height:50px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:700;width:100%}
+.syncBtn .sOk,.syncBtn .sTap{display:none}.syncBtn[data-s=ok] .sOk{display:block}.syncBtn[data-s=tap] .sTap,.syncBtn[data-s=err] .sTap{display:block}.syncBtn[data-s=tap],.syncBtn[data-s=err]{color:var(--a1)}.syncBtn[data-s=busy] svg{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.35}}
 .grab{position:relative}.grab::before{content:"";position:absolute;inset:-14px -90px}
 .sheet.drag{animation:none;transition:none}.sheet.back{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .lock,.qmode,.flash,.instG,.onb{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -763,6 +767,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
   <header class="top">
     <div class="logo celiLogo" aria-hidden="true" id="logoCeli"></div>
     <h1>Keuanganku</h1>
+    <button type="button" class="thBtn syncBtn" id="syncBtn" hidden aria-label="Sinkron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12 3.5 3.5 0 0 0 6 19z"/><path class="sOk" d="m9 14.5 2 2 4-4"/><path class="sTap" d="M12 11v3.5M12 17h.01"/></svg></button>
     <button type="button" class="thBtn" id="privBtn" aria-label="Sembunyikan nominal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="privIc"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button type="button" class="thBtn" id="secBtn" aria-label="Pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     
@@ -1139,7 +1144,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
       <ul>
         <li><b>Hanya kamu yang tahu keuanganmu.</b> Semua data tersimpan di perangkatmu sendiri. Tidak ada server, tidak ada akun, dan pembuat aplikasi tidak bisa melihat apa pun.</li>
         <li><b>Terenkripsi AES-256-GCM.</b> Kuncinya hanya bisa dibuka dengan kata sandimu, PIN-mu, atau kode pemulihanmu. Ketiganya tidak pernah disimpan atau dikirim ke mana pun.</li>
-        <li><b>Tidak ada data yang dikirim keluar.</b> Pembacaan foto struk dilakukan di perangkat. Aplikasi diblokir secara teknis dari mengirim data ke internet.</li>
+        <li><b>Tidak ada data yang dikirim keluar.</b> Pembacaan foto struk dilakukan di perangkat. Satu-satunya pengecualian: sinkron Google Drive yang kamu nyalakan sendiri, berupa file terkunci di Drive milikmu.</li>
         <li><b>Tanpa iklan, pelacak, analitik, atau penjualan data.</b></li>
         <li><b>Batasan yang jujur:</b> kalau kata sandi dan kode pemulihan sama-sama hilang, atau perangkat hilang tanpa backup, data tidak bisa dipulihkan. PIN 6 angka lebih praktis tapi lebih mudah ditebak daripada kata sandi; nyalakan juga kunci layar HP-mu.</li>
       </ul>
@@ -1147,6 +1152,18 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
     </details>
     <div class="about" id="about"></div>
     <button type="button" class="dangerBtn" id="wipeBtn">Hapus semua dataku</button>
+  </div>
+</div>
+
+<div class="ov qv" id="ovRst" role="dialog" aria-modal="true" aria-labelledby="rstT">
+  <div class="qbox">
+    <h2 id="rstT">Pulihkan dataku</h2>
+    <p>Pakai kata sandi atau kode pemulihan Keuanganku-mu yang lama.</p>
+    <div class="rstBts">
+      <button type="button" class="save" id="rstDrive">☁️ Dari Google Drive</button>
+      <label class="cancel">📂 Dari file backup<input id="rstFile" type="file" accept=".json,application/json" hidden></label>
+      <button type="button" class="cancel" id="rstX">Batal</button>
+    </div>
   </div>
 </div>
 
@@ -1180,6 +1197,7 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
     <div class="onbStep" data-s="hi">
       <h2 id="onbT">Hai, aku Celi!</h2>
       <p>Aku akan menemanimu mencatat, menabung, dan merayakan setiap langkah kecilmu. Kenalan dulu, yuk. Cuma 3 pertanyaan.</p>
+      <button type="button" class="rstLink" id="rstOpen">Sudah pernah pakai? <b>Pulihkan dataku</b></button>
     </div>
     <div class="onbStep" data-s="age" hidden>
       <h2>Berapa umurmu?</h2>

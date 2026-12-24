@@ -13,7 +13,7 @@ main{max-width:760px;margin:0 auto;padding:28px 20px 60px}h1{font-size:28px;line
 <p>Catatan pemasukan dan pengeluaran, aset dan utang, rencana keuangan, foto bukti/struk, umur, jenis kelamin (opsional), dan pengaturan aplikasi. Semua data ini:</p>
 <ul><li><b>disimpan hanya di perangkatmu</b> (penyimpanan browser/aplikasi di perangkat itu sendiri);</li>
 <li><b>dienkripsi dengan AES-256-GCM</b> menggunakan kunci yang diturunkan dari kata sandimu (PBKDF2-SHA256, 600.000 putaran). Kata sandi tidak pernah disimpan, baik di perangkat maupun di tempat lain;</li>
-<li><b>tidak pernah dikirim</b> ke server kami atau pihak ketiga mana pun. Kami tidak memiliki server untuk menampung data pengguna.</li></ul>
+<li><b>tidak pernah dikirim</b> ke server kami. Kami tidak memiliki server untuk menampung data pengguna. Satu-satunya pengecualian adalah sinkron Google Drive yang kamu nyalakan sendiri (lihat bagian 6a), dan itu pun hanya berupa file terkunci di Google Drive milikmu.</li></ul>
 <h2>2a. Kata sandi, PIN, dan kode pemulihan</h2>
 <p>Data dienkripsi dengan kunci acak yang dibuat di perangkatmu. Kunci itu hanya bisa dibuka dengan salah satu dari tiga hal yang kamu pegang sendiri:</p>
 <ul><li><b>Kata sandi</b>: kunci utama.</li>
@@ -21,13 +21,21 @@ main{max-width:760px;margin:0 auto;padding:28px 20px 60px}h1{font-size:28px;line
 <li><b>Kode pemulihan</b> 20 karakter: ditampilkan sekali saat pendaftaran, untuk membuka data kalau lupa kata sandi.</li></ul>
 <p>Ketiganya tidak pernah dikirim atau disimpan oleh kami. Karena itu kami tidak bisa mengirim ulang kode atau mereset kata sandi lewat email. Inilah yang menjamin hanya kamu yang bisa membuka datamu.</p>
 <h2>3. Data yang tidak kami kumpulkan</h2>
-<p>Kami tidak memakai akun pengguna, iklan, pelacak, analitik, cookie pelacak, maupun SDK pihak ketiga. Aplikasi diberi aturan keamanan teknis (Content Security Policy) yang melarangnya mengirim data ke alamat internet mana pun.</p>
+<p>Kami tidak memakai akun pengguna, iklan, pelacak, analitik, cookie pelacak, maupun SDK pihak ketiga. Aplikasi diberi aturan keamanan teknis (Content Security Policy) yang melarangnya mengirim data ke alamat internet mana pun, kecuali layanan Google Drive untuk sinkron yang kamu nyalakan sendiri. Tidak ada kode pihak ketiga yang dimuat ke dalam aplikasi.</p>
 <h2>4. Pemrosesan di perangkat</h2>
 <p>Pembacaan teks dari foto struk dilakukan sepenuhnya di perangkatmu. Perbandingan dengan statistik nasional (misalnya data upah BPS) dihitung di perangkat dari data publik yang ikut terpasang di aplikasi. Tidak ada data pribadimu yang ikut dikirim.</p>
 <h2>5. Saat aplikasi dibuka</h2>
 <p>Untuk mengunduh atau memperbarui aplikasi, perangkatmu terhubung ke layanan hosting tempat aplikasi diterbitkan (misalnya GitHub Pages) atau toko aplikasi. Seperti semua situs web, layanan tersebut dapat mencatat informasi teknis umum seperti alamat IP dan jenis perangkat sesuai kebijakan privasi mereka sendiri. Data keuanganmu tidak termasuk di dalamnya.</p>
 <h2>6. Backup</h2>
 <p>File backup dibuat atas permintaanmu dan <b>selalu terenkripsi</b> dengan kata sandi yang kamu pilih. Kamu yang menentukan di mana file itu disimpan (misalnya iCloud Drive, Google Drive, atau flashdisk). Ekspor CSV tidak terenkripsi dan diberi label jelas; gunakan hanya bila perlu.</p>
+<h2>6a. Sinkron Google Drive (opsional, mati secara bawaan)</h2>
+<p>Kalau kamu menyalakannya, aplikasi menyimpan satu file di <b>folder tersembunyi khusus aplikasi di Google Drive milikmu sendiri</b> agar data bisa dibuka di HP baru atau perangkat lain. Ketentuannya:</p>
+<ul><li>File itu <b>sudah dienkripsi di perangkatmu sebelum dikirim</b>, dengan kunci yang sama seperti data di HP. Google hanya menyimpan file terkunci dan tidak bisa membaca isinya, begitu juga kami.</li>
+<li>Izin yang diminta hanya <i>drive.appdata</i>: aplikasi tidak bisa melihat, membaca, atau mengubah file lain di Google Drive-mu.</li>
+<li>Token masuk Google hanya disimpan sementara di perangkatmu dan dikirim langsung ke Google, tidak pernah ke server kami.</li>
+<li>Google mencatat informasi akun dan pemakaian Drive sesuai kebijakan privasi Google.</li>
+<li>Foto bukti tidak ikut disinkron, supaya hemat kuota.</li>
+<li>Matikan kapan saja di Pengaturan. File di Drive bisa kamu hapus lewat Google Drive → Pengaturan → Kelola aplikasi.</li></ul>
 <h2>7. Hakmu</h2>
 <p>Karena kami tidak memegang datamu, kamu memiliki kendali penuh: melihat, mengubah, mengekspor, dan menghapus seluruh data kapan saja melalui menu <i>Privasi &amp; keamanan → Hapus semua dataku</i>. Ini sejalan dengan prinsip Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.</p>
 <h2>8. Batasan</h2>

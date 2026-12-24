@@ -1186,6 +1186,7 @@ const VAULT_DB = "keuanganku-brankas", VAULT_ITER = 600000, PIN_ITER = 500000, R
 const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const genRecCode = () => { const r = crypto.getRandomValues(new Uint8Array(20)); let s = ""; for (const x of r) s += B32[x & 31]; return s.match(/.{4}/g).join("-"); };
 const normRec = s => String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+const SYNCK = ["budget", "kasAwal", "profile", "goals", "ffRet", "checkins", "ms", "ch", "recur", "islami", "debtsPaid", "photoKeep", "theme"];
 const VAULT = (() => {
   let dbp = null, aesK = null, macK = null, hdr = null;
   const open = () => dbp || (dbp = new Promise((res, rej) => {
@@ -1217,7 +1218,7 @@ const VAULT = (() => {
     async create(pass) {
       const raw = crypto.getRandomValues(new Uint8Array(64)); await useRaw(raw);
       const code = genRecCode();
-      const h = { v: 2, wPass: await wrap(raw, pass, VAULT_ITER), wRec: await wrap(raw, normRec(code), REC_ITER), check: await sealJ({ ok: "keuanganku" }), at: Date.now() };
+      const h = { v: 2, wPass: await wrap(raw, pass, VAULT_ITER), wRec: await wrap(raw, normRec(code), REC_ITER), check: await sealJ({ ok: "keuanganku" }), at: Date.now(), hat: Date.now() };
       await saveHdr(h); api._setup = raw; return code;
     },
     async unlock(pass) {
@@ -1238,14 +1239,14 @@ const VAULT = (() => {
       await useRaw(raw); api._setup = raw; return await verify();
     },
     // set kata sandi baru dengan kunci yang sedang dipegang (setelah pemulihan atau saat onboarding)
-    async setPassFromSetup(pass) { const h = await api.header(); h.wPass = await wrap(api._setup, pass, VAULT_ITER); delete h.pin; await saveHdr(h); },
+    async setPassFromSetup(pass) { const h = await api.header(); h.wPass = await wrap(api._setup, pass, VAULT_ITER); h.hat = Date.now(); delete h.pin; await saveHdr(h); api.onChange && api.onChange(); },
     async setPinFromSetup(pin) { const h = await api.header(); h.pin = await wrap(api._setup, pin, PIN_ITER); h.pinFails = 0; await saveHdr(h); },
     endSetup() { if (api._setup) { api._setup.fill(0); api._setup = null; } },
     async withPass(pass, fn) { const h = await api.header(); let raw; try { raw = await unwrap(h.wPass, pass); } catch (e) { return false; } try { return await fn(raw, h); } finally { raw.fill(0); } },
-    changePass: (oldP, newP) => api.withPass(oldP, async (raw, h) => { h.wPass = await wrap(raw, newP, VAULT_ITER); await saveHdr(h); return true; }),
+    changePass: (oldP, newP) => api.withPass(oldP, async (raw, h) => { h.wPass = await wrap(raw, newP, VAULT_ITER); h.hat = Date.now(); await saveHdr(h); api.onChange && api.onChange(); return true; }),
     setPin: (pass, pin) => api.withPass(pass, async (raw, h) => { h.pin = await wrap(raw, pin, PIN_ITER); h.pinFails = 0; await saveHdr(h); return true; }),
     removePin: async () => { const h = await api.header(); delete h.pin; delete h.pinFails; await saveHdr(h); },
-    newRecovery: pass => api.withPass(pass, async (raw, h) => { const code = genRecCode(); h.wRec = await wrap(raw, normRec(code), REC_ITER); await saveHdr(h); return code; }),
+    newRecovery: pass => api.withPass(pass, async (raw, h) => { const code = genRecCode(); h.wRec = await wrap(raw, normRec(code), REC_ITER); h.hat = Date.now(); await saveHdr(h); api.onChange && api.onChange(); return code; }),
     async _migrateV1(pass, h) {
       const [oa, om] = await v1keys(pass, h); try { const ok = await openJ(h.check, oa); if (ok.ok !== "keuanganku") return false; } catch (e) { return false; }
       const dump = {}; for (const st of ["tx", "assets", "meta", "photos"]) dump[st] = await allOf(st);
@@ -1276,25 +1277,51 @@ const VAULT = (() => {
       return out;
     },
     sealBackup: v => sealJ(v),
+    /* ---- sinkron: cap waktu perubahan & penanda hapus ---- */
+    onChange: null, _stp: null,
+    async _st() { if (!api._stp) { const mt = await api.getMeta("_mt"), del = await api.getMeta("_del"); api._stp = { mt: mt || {}, del: Object.assign({ tx: {}, assets: {} }, del || {}) }; } return api._stp; },
+    async _tomb(kind, id) { const st = await api._st(); st.del[kind][id] = Date.now(); await api.setMeta("_del", st.del, true); },
+    sealBox: v => sealJ(v), openBox: o => openJ(o),
+    // brankas baru dari file (Drive/backup) dengan kunci yang sama
+    async createFrom(f, secret) {
+      let raw = null, rec = false; try { raw = await unwrap(f.wPass, secret); } catch (e) { try { raw = await unwrap(f.wRec, normRec(secret)); rec = true; } catch (e2) { return null; } }
+      await useRaw(raw); const h = { v: 2, wPass: f.wPass, wRec: f.wRec, check: await sealJ({ ok: "keuanganku" }), at: Date.now(), hat: f.hat || Date.now() };
+      await saveHdr(h); api._setup = raw; api._stp = null; return { rec };
+    },
+    // pakai kunci brankas di Drive untuk data di HP ini (enkripsi ulang semuanya)
+    async adopt(f, secret) {
+      let raw = null, rec = false; try { raw = await unwrap(f.wPass, secret); } catch (e) { try { raw = await unwrap(f.wRec, normRec(secret)); rec = true; } catch (e2) { return null; } }
+      const plain = {}; for (const st of ["tx", "assets", "meta"]) { plain[st] = []; for (const o of await allOf(st)) { try { plain[st].push(await openJ(o)); } catch (e) {} } }
+      const ph = []; for (const o of await allOf("photos")) { try { ph.push([await openJ(o.kc), await open1(o)]); } catch (e) {} }
+      await useRaw(raw); const re = {};
+      for (const st of ["tx", "assets", "meta"]) { re[st] = []; for (const v of plain[st]) { const id = st === "meta" ? v.k : v.id; if (id == null) continue; re[st].push([await skey(st, id), await sealJ(v)]); } }
+      re.photos = []; for (const [id, pt] of ph) re.photos.push([await skey("photos", id), Object.assign(await seal(pt), { kc: await sealJ(id) })]);
+      const h = await api.header(), nh = Object.assign({}, h, { wPass: f.wPass, wRec: f.wRec, check: await sealJ({ ok: "keuanganku" }), hat: f.hat || Date.now() }); delete nh.pin; delete nh.pinFails;
+      const d = await open();
+      await new Promise((res, rej) => { const t = d.transaction(["tx", "assets", "meta", "photos", "hdr"], "readwrite"); for (const st of ["tx", "assets", "meta", "photos"]) { const s = t.objectStore(st); s.clear(); for (const [k, v] of re[st]) s.put(v, k); } t.objectStore("hdr").put(nh, "v"); t.oncomplete = res; t.onerror = () => rej(t.error); });
+      hdr = nh; api._setup = raw; api._stp = null; return { rec };
+    },
+    async syncHdr(wPass, wRec, hat) { const h = await api.header(); h.wPass = wPass; h.wRec = wRec; h.hat = hat; await saveHdr(h); },
     async openBackup(f, secret) {
       let raw = null; try { raw = await unwrap(f.wPass, secret); } catch (e) { try { raw = await unwrap(f.wRec, normRec(secret)); } catch (e2) { return null; } }
       const k = await crypto.subtle.importKey("raw", raw.slice(0, 32), "AES-GCM", false, ["decrypt"]); raw.fill(0);
       return openJ({ iv: f.iv, c: f.c }, k);
     },
-    async wipe() { aesK = macK = null; hdr = null; if (dbp) { (await dbp).close(); dbp = null; } await new Promise(r => { const q = indexedDB.deleteDatabase(VAULT_DB); q.onsuccess = q.onerror = q.onblocked = () => r(); }); },
+    async wipe() { aesK = macK = null; hdr = null; api._stp = null; if (dbp) { (await dbp).close(); dbp = null; } await new Promise(r => { const q = indexedDB.deleteDatabase(VAULT_DB); q.onsuccess = q.onerror = q.onblocked = () => r(); }); },
     all: async () => { const out = []; for (const o of await allOf("tx")) { try { out.push(await openJ(o)); } catch (e) {} } return out; },
-    put: async rec => { const k = await skey("tx", rec.id), o = await sealJ(rec); return run("tx", "readwrite", s => s.put(o, k)); },
-    del: async id => { const k = await skey("tx", id); return run("tx", "readwrite", s => s.delete(k)); },
+    put: async (rec, keep) => { const r = keep ? rec : Object.assign({}, rec, { u: Date.now() }); const k = await skey("tx", r.id), o = await sealJ(r); await run("tx", "readwrite", s => s.put(o, k)); if (!keep && api.onChange) api.onChange(); },
+    del: async (id, keep) => { const k = await skey("tx", id); await run("tx", "readwrite", s => s.delete(k)); if (!keep) { await api._tomb("tx", id); if (api.onChange) api.onChange(); } },
     getMeta: async k => { const sk = await skey("meta", k); const o = await run("meta", "readonly", s => s.get(sk)); if (!o) return undefined; try { const w = await openJ(o); return w && typeof w === "object" && "k" in w ? w.v : undefined; } catch (e) { return undefined; } },
-    setMeta: async (k, v) => { const sk = await skey("meta", k); if (v === null || v === undefined) return run("meta", "readwrite", s => s.delete(sk)); const o = await sealJ({ k, v }); return run("meta", "readwrite", s => s.put(o, sk)); },
+    setMeta: async (k, v, keep) => { const sk = await skey("meta", k); if (v === null || v === undefined) await run("meta", "readwrite", s => s.delete(sk)); else { const o = await sealJ({ k, v }); await run("meta", "readwrite", s => s.put(o, sk)); }
+      if (!keep && SYNCK.includes(k)) { const st = await api._st(); st.mt[k] = Date.now(); await api.setMeta("_mt", st.mt, true); if (api.onChange) api.onChange(); } },
     getPhoto: async rec => { const sk = await skey("photos", rec.id); const o = await run("photos", "readonly", s => s.get(sk)); if (!o) return null; try { return new Blob([await open1(o)], { type: "image/jpeg" }); } catch (e) { return null; } },
     setPhoto: async (id, blob) => { const sk = await skey("photos", id), o = Object.assign(await seal(new Uint8Array(await blob.arrayBuffer())), { kc: await sealJ(id) }); await run("photos", "readwrite", s => s.put(o, sk)); return undefined; },
     delPhoto: async rec => { const sk = await skey("photos", rec.id); return run("photos", "readwrite", s => s.delete(sk)); },
     dropAsset: async () => {},
     photoKeys: async () => { const out = []; for (const o of await allOf("photos")) { try { out.push(await openJ(o.kc)); } catch (e) {} } return out; },
     assets: async () => { const out = []; for (const o of await allOf("assets")) { try { out.push(await openJ(o)); } catch (e) {} } return out; },
-    putAsset: async a => { const k = await skey("assets", a.id), o = await sealJ(a); return run("assets", "readwrite", s => s.put(o, k)); },
-    delAsset: async id => { const k = await skey("assets", id); return run("assets", "readwrite", s => s.delete(k)); }
+    putAsset: async (a, keep) => { const r = keep ? a : Object.assign({}, a, { u: Date.now() }); const k = await skey("assets", r.id), o = await sealJ(r); await run("assets", "readwrite", s => s.put(o, k)); if (!keep && api.onChange) api.onChange(); },
+    delAsset: async (id, keep) => { const k = await skey("assets", id); await run("assets", "readwrite", s => s.delete(k)); if (!keep) { await api._tomb("assets", id); if (api.onChange) api.onChange(); } }
   };
   return api;
 })();
@@ -1399,6 +1426,7 @@ renderSec = function () {
     ["PIN", VAULT.hasPin() ? "Aktif" : "Belum", VAULT.hasPin() ? `<button type="button" data-s="vpin">Ganti</button><button type="button" data-s="vpinoff">Matikan</button>` : `<button type="button" class="pri" data-s="vpin">Pasang</button>`],
     ["Kode pemulihan", "", `<button type="button" data-s="vrec">Buat baru</button>`],
     ["Kunci otomatis", "", `<select id="lockMin" aria-label="Kunci otomatis">${[1, 5, 15].map(m => `<option value="${m}"${m === autoLock ? " selected" : ""}>${m} mnt</option>`).join("")}</select><button type="button" data-s="lock">Kunci</button>`],
+    ...(GSYNC.has() ? [["Google Drive", GSYNC.on() ? ({ ok: "Tersinkron", busy: "Menyinkron…", tap: "Perlu masuk lagi", err: "Gagal" }[GSYNC.state()] || "Aktif") : "Mati", GSYNC.on() ? `<button type="button" class="pri" data-s="gsync">Sinkron</button><button type="button" data-s="gsoff">Matikan</button>` : `<button type="button" class="pri" data-s="gson">Nyalakan</button>`]] : []),
     ["Backup", days === null ? "Belum pernah" : days === 0 ? "Hari ini" : days + " hari lalu", `<button type="button" class="${bakOk ? "" : "pri"}" data-s="bak">Backup</button>`]];
   if (!inst) items.push(["Pasang di layar utama", "Belum", `<button type="button" class="pri" data-s="inst">Cara pasang</button>`]);
   $("secList").innerHTML = items.map(([t, d, bts]) => `<div class="sec1 slim"><b>${esc(t)}${d ? ` <small>${esc(d)}</small>` : ""}</b><div class="bts">${bts}</div></div>`).join("");
@@ -1407,6 +1435,9 @@ renderSec = function () {
 $("ovSec").addEventListener("click", async e => {
   const b = e.target.closest("button[data-s]"); if (!b) return; const s = b.dataset.s;
   if (s === "lock") { location.reload(); }
+  if (s === "gson") GSYNC.enable();
+  if (s === "gsync") GSYNC.sync(true);
+  if (s === "gsoff") GSYNC.disable();
   if (s === "inst") { $("ovSec").classList.remove("on"); showInstall(true); }
   if (s === "vpin") { const pw = await askPw({ t: "Konfirmasi kata sandi", p: "Masukkan kata sandimu untuk memasang PIN.", ok: "Lanjut" }); if (!pw) return; const ok = await VAULT.withPass(pw, async () => true); if (!ok) { toast("Kata sandi salah."); return; } $("ovSec").classList.remove("on"); await vaultPinSetup(pw); }
   if (s === "vpinoff") { await VAULT.removePin(); renderSec(); toast("PIN dimatikan. Buka dengan kata sandi."); }
@@ -2245,6 +2276,177 @@ $("exp").onclick = () => {
   shareFile("keuangan-" + ym[0] + "-" + pad(ym[1] + 1) + ".csv", new Blob([csv], { type: "text/csv" }));
 };
 
+/* ================= sinkron Google Drive (terenkripsi ujung ke ujung) =================
+   File di folder tersembunyi aplikasi (appDataFolder) di Google Drive milik pengguna.
+   Isinya dikunci dengan kunci brankas; Google maupun pembuat aplikasi tidak bisa membacanya. */
+const GSYNC = (() => {
+  const CID = (window.KEU && window.KEU.googleClientId) || "", SCOPE = "https://www.googleapis.com/auth/drive.appdata", FN = "keuanganku-sync.json", API = "https://www.googleapis.com";
+  let tok = null, busy = false, timer = null, state = "off";
+  try { const t = JSON.parse(sessionStorage.getItem("kGTok") || "null"); if (t && t.exp > Date.now() + 60000) tok = t; } catch (e) {}
+  const on = () => { try { return localStorage.getItem("kSync") === "1"; } catch (e) { return false; } };
+  const valid = () => !!(tok && tok.exp > Date.now() + 60000);
+  const setOn = v => { try { v ? localStorage.setItem("kSync", "1") : localStorage.removeItem("kSync"); } catch (e) {} };
+  function setState(s) { state = s; const b = $("syncBtn"); if (b) { b.hidden = !on(); b.dataset.s = s; b.setAttribute("aria-label", { ok: "Tersinkron", busy: "Menyinkronkan…", tap: "Ketuk untuk sinkron", err: "Sinkron gagal, ketuk untuk coba lagi" }[s] || "Sinkron"); } renderSec(); }
+  // harus dipanggil langsung dari ketukan pengguna (pop-up)
+  function login() {
+    return new Promise(res => {
+      if (!CID) { toast("Sinkron Google Drive belum diatur di versi ini."); res(false); return; }
+      const st = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, "0")).join("");
+      try { localStorage.removeItem("kGRes"); } catch (e) {}
+      const redir = new URL("oauth.html", location.href); redir.search = ""; redir.hash = "";
+      const u = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: CID, redirect_uri: redir.href, response_type: "token", scope: SCOPE, state: st, include_granted_scopes: "true" });
+      const w = window.open(u, "kgauth", "popup,width=480,height=680");
+      let done = false, closedAt = 0; const bc = "BroadcastChannel" in window ? new BroadcastChannel("kg") : null;
+      const take = d => { if (done || !d || d.kg !== 1 || d.state !== st) return; fin(d.access_token ? { t: d.access_token, exp: Date.now() + (+d.expires_in || 3600) * 1000 } : null, d.error); };
+      const onMsg = e => { if (e.origin === location.origin) take(e.data); };
+      const poll = () => { try { const r = localStorage.getItem("kGRes"); if (r) take(JSON.parse(r)); } catch (e) {} try { if (w && w.closed) { if (!closedAt) closedAt = Date.now(); else if (Date.now() - closedAt > 1500) fin(null); } } catch (e) {} };
+      const iv = setInterval(poll, 400), to = setTimeout(() => fin(null), 240000);
+      function fin(t, err) { if (done) return; done = true; clearInterval(iv); clearTimeout(to); removeEventListener("message", onMsg); if (bc) bc.close(); try { localStorage.removeItem("kGRes"); } catch (e) {}
+        if (t) { tok = t; try { sessionStorage.setItem("kGTok", JSON.stringify(t)); } catch (e) {} } else if (err && err !== "access_denied") toast("Gagal masuk Google (" + err + ")."); res(!!t); }
+      addEventListener("message", onMsg); if (bc) bc.onmessage = e => take(e.data);
+      if (!w) fin(null);
+    });
+  }
+  async function g(path, opt) {
+    opt = opt || {}; const r = await fetch(API + path, Object.assign({}, opt, { headers: Object.assign({ Authorization: "Bearer " + tok.t }, opt.headers || {}) }));
+    if (r.status === 401) { tok = null; try { sessionStorage.removeItem("kGTok"); } catch (e) {} throw new Error("auth"); }
+    if (!r.ok) throw new Error("http" + r.status); return r;
+  }
+  async function find() { const q = encodeURIComponent(`name='${FN}'`); const j = await (await g(`/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,modifiedTime)&orderBy=modifiedTime%20desc`)).json(); return (j.files && j.files[0]) || null; }
+  const download = async id => (await g(`/drive/v3/files/${id}?alt=media`)).json();
+  async function upload(obj, id) {
+    const body = JSON.stringify(obj);
+    if (id) { await g(`/upload/drive/v3/files/${id}?uploadType=media`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body }); return id; }
+    const bd = "keu" + Date.now(), mp = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: FN, parents: ["appDataFolder"] })}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+    return (await (await g(`/upload/drive/v3/files?uploadType=multipart&fields=id`, { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + bd }, body: mp })).json()).id;
+  }
+  async function snap() {
+    const st = await VAULT._st(), meta = {};
+    for (const k of SYNCK) { const v = await VAULT.getMeta(k); if (v !== undefined) meta[k] = { v, t: st.mt[k] || 0 }; }
+    return { app: "keuanganku", sync: 1, tx: await VAULT.all(), assets: await VAULT.assets(), meta, del: st.del };
+  }
+  // ubah backup biasa jadi bentuk sinkron
+  function toSnap(d) {
+    if (d && d.sync) return d; const meta = {};
+    for (const k of ["budget", "kasAwal", "profile", "goals", "recur", "checkins"]) if (d[k] !== undefined && d[k] !== null) meta[k] = { v: d[k], t: 0 };
+    return { app: "keuanganku", sync: 1, tx: d.tx || [], assets: d.assets || [], meta, del: { tx: {}, assets: {} }, photos: d.photos };
+  }
+  const tm = r => +(r && (r.u || r.updated || r.ts)) || 0;
+  function merge(L, R) {
+    const del = { tx: {}, assets: {} }, ap = { tx: [], txd: [], assets: [], assetsd: [], meta: [] };
+    for (const kd of ["tx", "assets"]) for (const src of [L.del, R.del]) for (const id in ((src || {})[kd] || {})) del[kd][id] = Math.max(del[kd][id] || 0, src[kd][id]);
+    const out = { app: "keuanganku", sync: 1, tx: [], assets: [], meta: {}, del };
+    for (const kd of ["tx", "assets"]) {
+      const lm = new Map((L[kd] || []).map(r => [r.id, r])), rm = new Map((R[kd] || []).map(r => [r.id, r]));
+      for (const id of new Set([...lm.keys(), ...rm.keys()])) {
+        const a = lm.get(id), b = rm.get(id); let p = !b || (a && tm(a) >= tm(b)) ? a : b;
+        if (del[kd][id] && del[kd][id] >= tm(p)) { if (a) ap[kd + "d"].push(id); continue; }
+        if (p === b && a !== undefined && JSON.stringify(a) === JSON.stringify(b)) p = a;
+        if (p === b) { p = Object.assign({}, b); if (kd === "tx") { if (a && a.photo) { p.photo = a.photo; p.photoId = a.photoId; p.psz = a.psz; } else if (p.photo && !(R.photos && R.photos[id])) { p.photo = false; delete p.photoId; delete p.psz; } } ap[kd].push(p); }
+        out[kd].push(p);
+      }
+      out[kd].sort((x, y) => (x.id < y.id ? -1 : 1));
+    }
+    for (const k of new Set([...Object.keys(L.meta || {}), ...Object.keys(R.meta || {})])) {
+      const a = (L.meta || {})[k], b = (R.meta || {})[k], p = !b || (a && a.t >= b.t) ? a : b; out.meta[k] = p;
+      if (p === b && (!a || JSON.stringify(a.v) !== JSON.stringify(b.v))) ap.meta.push([k, b]);
+    }
+    const clean = o => JSON.stringify({ tx: o.tx.map(r => Object.assign({}, r, { photo: !!r.photo, photoId: undefined, psz: undefined })), assets: o.assets, meta: o.meta, del: o.del });
+    const rs = { tx: [...(R.tx || [])].sort((x, y) => (x.id < y.id ? -1 : 1)), assets: [...(R.assets || [])].sort((x, y) => (x.id < y.id ? -1 : 1)), meta: R.meta || {}, del: R.del || {} };
+    return { out, ap, ch: ap.tx.length + ap.txd.length + ap.assets.length + ap.assetsd.length + ap.meta.length, push: clean(out) !== clean(Object.assign({}, rs, { meta: Object.fromEntries(Object.keys(out.meta).map(k => [k, rs.meta[k]])) })) || JSON.stringify(rs.del) !== JSON.stringify(out.del) };
+  }
+  async function applyLocal(M, photos) {
+    const ap = M.ap, st = await VAULT._st();
+    for (const r of ap.tx) { if (photos && photos[r.id]) { try { await VAULT.setPhoto(r.id, dataURLToBlob(photos[r.id])); r.photo = true; } catch (e) {} } await VAULT.put(r, true); }
+    for (const id of ap.txd) { const r = tx.get(id); if (r && r.photo) { try { await VAULT.delPhoto(r); } catch (e) {} } await VAULT.del(id, true); }
+    for (const a of ap.assets) await VAULT.putAsset(a, true);
+    for (const id of ap.assetsd) await VAULT.delAsset(id, true);
+    for (const [k, m] of ap.meta) { await VAULT.setMeta(k, m.v, true); st.mt[k] = m.t; }
+    st.del = M.out.del; await VAULT.setMeta("_mt", st.mt, true); await VAULT.setMeta("_del", st.del, true);
+  }
+  async function makeFile(data) {
+    const h = await VAULT.header(), box = await VAULT.sealBox(data);
+    return { app: "keuanganku", kind: "brankas", v: 3, sync: 1, made: todayStr(), at: Date.now(), hat: h.hat || 0, wPass: b64o(h.wPass), wRec: b64o(h.wRec), iv: b64(box.iv), c: b64(box.c) };
+  }
+  const fileWraps = f => ({ wPass: unb64o(f.wPass), wRec: unb64o(f.wRec), hat: f.hat || 0 });
+  async function askSecret(made, t) { return askPw({ t: t || "Buka data di Google Drive", p: `Masukkan kata sandi atau kode pemulihan Keuanganku-mu${made ? " (data terakhir " + made + ")" : ""}.`, type: "password", ok: "Buka" }); }
+  async function sync(interactive) {
+    if (!on() || busy || !VAULT.unlocked()) return false;
+    if (!valid()) { if (!interactive || !(await login())) { setState("tap"); return false; } }
+    busy = true; setState("busy"); let ok = false;
+    try {
+      const f = await find(); let rf = null, R = null;
+      if (f) { rf = await download(f.id); try { R = await VAULT.openBox({ iv: unb64(rf.iv), c: unb64(rf.c) }); } catch (e) { R = null; } }
+      if (rf && !R) { busy = false; return await join(rf, f.id); }
+      const L = await snap(), M = R ? merge(L, R) : { out: L, ap: null, ch: 0, push: true };
+      if (M.ch) { await applyLocal(M); await loadState(); render(); }
+      const h = await VAULT.header();
+      if (rf && (rf.hat || 0) > (h.hat || 0)) { const w = fileWraps(rf); await VAULT.syncHdr(w.wPass, w.wRec, w.hat); }
+      if (M.push || (rf && (rf.hat || 0) < (h.hat || 0))) await upload(await makeFile(M.out), f && f.id);
+      try { localStorage.setItem("kSyncAt", Date.now()); } catch (e) {} setState("ok"); ok = true;
+      if (M.ch && interactive) toast("Tersinkron dengan Google Drive");
+    } catch (e) { setState(e.message === "auth" ? "tap" : "err"); if (interactive && e.message !== "auth") toast("Sinkron gagal. Periksa internet lalu coba lagi."); }
+    finally { busy = false; }
+    return ok;
+  }
+  // Drive berisi brankas lain (mis. akun lama): pakai kunci itu lalu gabungkan
+  async function join(rf, id) {
+    const yes = await ask("Sudah ada data di Google Drive", "Di Google Drive-mu sudah ada data Keuanganku dari perangkat lain. Gabungkan dengan data di HP ini? Setelah digabung, kata sandi dan kode pemulihan mengikuti data di Drive.", [], "Gabungkan");
+    if (!yes) { setOn(false); setState("off"); return false; }
+    const sec = await askSecret(rf.made, "Kata sandi data di Drive"); if (!sec) { setOn(false); setState("off"); return false; }
+    toast("Menggabungkan…"); const r = await VAULT.adopt(fileWraps(rf), sec).catch(() => null);
+    if (!r) { toast("Kata sandi/kode pemulihan salah."); setOn(false); setState("off"); return false; }
+    if (r.rec) await newPassFlow();
+    VAULT.endSetup(); const ok = await sync(false); toast(ok ? "Data digabung dan tersinkron. Pasang PIN lagi di Pengaturan bila perlu." : "Data digabung.");
+    return ok;
+  }
+  async function newPassFlow() {
+    for (;;) { const n1 = await askPw({ t: "Buat kata sandi baru", p: "Minimal 8 karakter, gabungan huruf dan angka.", ok: "Lanjut" }); if (!n1) continue;
+      if (!(n1.length >= 8 && /[A-Za-z]/.test(n1) && /\d/.test(n1))) { toast("Kata sandi terlalu lemah."); continue; }
+      const n2 = await askPw({ t: "Ulangi kata sandi baru", p: "Ketik sekali lagi.", ok: "Simpan" }); if (n1 !== n2) { toast("Kata sandi tidak sama."); continue; }
+      await VAULT.setPassFromSetup(n1); return n1; }
+  }
+  // dari layar pertama: ambil data dari Drive atau file backup, buat brankas dengan kunci yang sama
+  async function restoreStart(rf, data0) {
+    const sec = await askSecret(rf.made); if (!sec) return false;
+    toast("Membuka…"); const r = await VAULT.createFrom(fileWraps(rf), sec).catch(() => null);
+    if (!r) { toast("Kata sandi/kode pemulihan salah."); return false; }
+    DB = VAULT; let d = data0; try { d = d || await VAULT.openBox({ iv: unb64(rf.iv), c: unb64(rf.c) }); } catch (e) { toast("File rusak."); await VAULT.wipe(); return false; }
+    const R = toSnap(d), M = merge({ tx: [], assets: [], meta: {}, del: { tx: {}, assets: {} } }, R); await applyLocal(M, R.photos);
+    if (r.rec) await newPassFlow();
+    $("onb").hidden = true; $("ovRst").classList.remove("on"); await vaultPinSetup(null);
+    toast("Data berhasil dipulihkan 🎉"); if (gateRes) { const g0 = gateRes; gateRes = null; g0(VAULT); }
+    return true;
+  }
+  async function restoreDrive() {
+    if (!valid() && !(await login())) return;
+    try { const f = await find(); if (!f) { toast("Belum ada data Keuanganku di Google Drive akun ini."); return; }
+      const rf = await download(f.id); if (await restoreStart(rf)) { setOn(true); setState("ok"); } }
+    catch (e) { toast("Tidak bisa mengambil data dari Google Drive."); }
+  }
+  async function enable() {
+    if (!CID) { toast("Sinkron Google Drive belum diatur di versi ini."); return; }
+    if (!valid() && !(await login())) return;
+    setOn(true); const ok = await sync(true);
+    if (ok) affirm("Sinkron Google Drive aktif ☁️", "Ganti HP? Cukup pasang aplikasi, pilih Pulihkan dari Google Drive, lalu ketik kata sandimu.", "g");
+  }
+  function disable() { setOn(false); tok = null; try { sessionStorage.removeItem("kGTok"); } catch (e) {} setState("off"); toast("Sinkron dimatikan. Data di HP ini tetap aman."); }
+  VAULT.onChange = () => { if (!on()) return; clearTimeout(timer); timer = setTimeout(() => { if (valid()) sync(false); else setState("tap"); }, 4000); };
+  addEventListener("visibilitychange", () => { if (document.hidden && timer && valid() && on()) { clearTimeout(timer); timer = null; sync(false); } });
+  return { on, valid, sync, enable, disable, restoreDrive, restoreStart, toSnap, merge, state: () => state, setState, has: () => !!CID, _test: { set tok(t) { tok = t; } } };
+})();
+$("syncBtn").onclick = () => GSYNC.sync(true);
+$("rstOpen").onclick = () => { $("rstDrive").hidden = !GSYNC.has(); $("ovRst").classList.add("on"); };
+$("rstX").onclick = () => $("ovRst").classList.remove("on");
+$("ovRst").addEventListener("click", e => { if (e.target === $("ovRst")) $("ovRst").classList.remove("on"); });
+$("rstDrive").onclick = () => GSYNC.restoreDrive();
+$("rstFile").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  let d = null; try { d = JSON.parse((await f.text()).replace(/^\ufeff/, "")); } catch (er) {}
+  if (!d || d.kind !== "brankas") { toast("Ini bukan file backup terbaru. Buat akun dulu, lalu pulihkan lewat Pengaturan → Pulihkan."); return; }
+  GSYNC.restoreStart(d);
+});
+
 /* ================= mulai ================= */
 const standalone = window.navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -2252,9 +2454,7 @@ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platfo
 $("instX").onclick = () => { $("install").hidden = true; try { localStorage.setItem("instHide", "1"); } catch (e) {} };
 
 render();
-async function connectCloud() { return null; }
-(async () => {
-  if (STANDALONE) { await showInstall(); DB = await vaultGate(); askPersist(); } else { const cl = await connectCloud(); if (cl) DB = cl; }
+async function loadState() {
   try {
     const [list, b, al, ka, pf, gl, fr, ci, ms, chs, rc, isl, dp, pk, thm, aic, pinM, lmM] = await Promise.all([DB.all(), DB.getMeta("budget"), DB.assets(), DB.getMeta("kasAwal"), DB.getMeta("profile").catch(() => null), DB.getMeta("goals").catch(() => null), DB.getMeta("ffRet").catch(() => null), DB.getMeta("checkins").catch(() => null), DB.getMeta("ms").catch(() => null), DB.getMeta("ch").catch(() => null), DB.getMeta("recur").catch(() => null), DB.getMeta("islami").catch(() => null), DB.getMeta("debtsPaid").catch(() => null), DB.getMeta("photoKeep").catch(() => null), DB.getMeta("theme").catch(() => null), DB.getMeta("aiConsent").catch(() => null), DB.getMeta("pin").catch(() => null), DB.getMeta("lockMin").catch(() => null)]);
     tx = new Map(list.map(r => [r.id, r])); budget = b || 0; assets = new Map(al.map(a => [a.id, a])); kasAwal = ka || 0;
@@ -2262,9 +2462,14 @@ async function connectCloud() { return null; }
     checkins = Array.isArray(ci) ? ci : []; msGot = Array.isArray(ms) ? ms : null; chState = chs && typeof chs === "object" ? chs : {}; recur = Array.isArray(rc) ? rc : []; islami = isl === true; debtsPaid = +dp || 0; if (["forever", "12", "none"].includes(pk)) photoKeep = pk; if (thm) applyTheme(thm); window.__thmSet = !!thm;
     if ([1, 5, 15].includes(lmM)) autoLock = lmM;
   } catch (e) { $("store").textContent = "Penyimpanan perangkat tidak bisa dibuka. Pastikan bukan mode Private Browsing."; }
+}
+async function connectCloud() { return null; }
+(async () => {
+  if (STANDALONE) { await showInstall(); DB = await vaultGate(); askPersist(); } else { const cl = await connectCloud(); if (cl) DB = cl; }
+  await loadState();
   if (msGot === undefined) msGot = null;
   if (STANDALONE) { try { await VAULT.ensureInbox(); } catch (e) {} }
-  ready = true; await genRecurring(); render(); if (STANDALONE) setTimeout(drainInbox, 600); if (!profile || !window.__thmSet) showOnb(); else maybeAutoClean(); if (STANDALONE && localStorage.getItem("kQuick") !== "0" && $("onb").hidden) showQuick(); setPriv(PRIV); loadMarket().then(maybeNotify);
+  ready = true; await genRecurring(); render(); if (STANDALONE && GSYNC.on()) { GSYNC.setState(GSYNC.valid() ? "busy" : "tap"); setTimeout(() => GSYNC.sync(false), 1200); } if (STANDALONE) setTimeout(drainInbox, 600); if (!profile || !window.__thmSet) showOnb(); else maybeAutoClean(); if (STANDALONE && localStorage.getItem("kQuick") !== "0" && $("onb").hidden) showQuick(); setPriv(PRIV); loadMarket().then(maybeNotify);
   if (DB.cloud) DB.watch(list => { tx = new Map(list.map(r => [r.id, r])); render(); }, al => { assets = new Map(al.map(a => [a.id, a])); render(); });
   let persisted = false; try { persisted = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false; } catch (e) {}
   let last = null; try { last = await DB.getMeta("lastBackup"); } catch (e) {} lastBackupAt = +last || 0; render();
