@@ -2,21 +2,29 @@
 const VERSION = "__BUILD__";
 const CACHE = "keuanganku-" + VERSION;
 const SHELL = ["./", "index.html", "app.js", "parse.js", "market.json", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "privacy.html", "terms.html", "config.js", "legal.js", "oauth.html", "oauth.js"];
+const KEEP = ["keuanganku-ready", "keuanganku-share"];
 const OCR = ["vendor/tesseract.min.js", "vendor/worker.min.js", "vendor/tesseract-core-simd-lstm.wasm.js", "vendor/tesseract-core-lstm.wasm.js", "vendor/lang/ind.traineddata.gz", "vendor/lang/eng.traineddata.gz"];
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     await c.addAll(SHELL.map(u => new Request(u, { cache: "reload" })));
-    try { await c.addAll(OCR.map(u => new Request(u, { cache: "reload" }))); const m = await caches.open("keuanganku-ready"); await m.put("ok", new Response("1")); } catch (err) { /* pembaca foto dicoba lagi saat online */ }
+    // pembaca foto: salin dari versi sebelumnya (tidak diunduh ulang) supaya update cepat terpasang
+    try { for (const k of await caches.keys()) { if (k === CACHE || !k.startsWith("keuanganku-") || KEEP.includes(k)) continue; const o = await caches.open(k); for (const u of OCR) { if (await c.match(u)) continue; const hit = await o.match(u); if (hit) await c.put(u, hit); } } } catch (err) {}
     self.skipWaiting();
   })());
 });
 
+async function fillOCR() {
+  try { const c = await caches.open(CACHE); for (const u of OCR) if (!(await c.match(u))) await c.add(new Request(u, { cache: "reload" }));
+    const m = await caches.open("keuanganku-ready"); await m.put("ok", new Response("1")); } catch (err) { /* dicoba lagi saat online */ }
+}
+
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE && k !== "keuanganku-ready") await caches.delete(k);
+    for (const k of await caches.keys()) if (k !== CACHE && !KEEP.includes(k)) await caches.delete(k);
     await self.clients.claim();
+    fillOCR();
   })());
 });
 

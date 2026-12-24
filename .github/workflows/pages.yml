@@ -31,7 +31,7 @@ jobs:
           for f in tesseract.min.js worker.min.js tesseract-core-simd-lstm.wasm.js tesseract-core-lstm.wasm.js lang/ind.traineddata.gz lang/eng.traineddata.gz; do
             test -s "site/vendor/$f" || { echo "File hilang: $f"; exit 1; }
           done
-          sed -i "s/__BUILD__/${GITHUB_SHA::8}/" site/sw.js
+          sed -i "s/__BUILD__/${GITHUB_SHA::8}/" site/sw.js site/app.js
           ls -la site/vendor site/vendor/lang
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -1601,6 +1601,7 @@ async function flashFromURL() {
   showFlash({ a: a > 0 && a < 1e12 ? a : 0, k, n: (q.get("n") || "").slice(0, 80), t: q.get("t") });
 }
 /* ================= Peluncuran: pasang aplikasi, penyimpanan permanen, backup 1 ketuk, tentang ================= */
+const BUILD = "__BUILD__";
 const KEU = Object.assign({ nama: "Pengembang Keuanganku", email: "", versi: "1.0.0" }, window.KEU || {});
 const devOk = v => v && !/^\[/.test(v);
 const isStandaloneMode = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -1650,7 +1651,7 @@ async function openVaultBackup(d) {
 /* ---- tentang & laporkan masalah ---- */
 function renderAbout() {
   const mail = devOk(KEU.email) ? KEU.email : "";
-  const info = `Versi ${KEU.versi} · ${plat === "ios" ? "iPhone/iPad" : plat === "and" ? "Android" : "Desktop"} · ${isStandaloneMode() ? "terpasang" : "browser"}`;
+  const info = `Versi ${KEU.versi} (${BUILD}) · ${plat === "ios" ? "iPhone/iPad" : plat === "and" ? "Android" : "Desktop"} · ${isStandaloneMode() ? "terpasang" : "browser"}`;
   const body = encodeURIComponent(`Halo, saya ingin melaporkan masalah di Keuanganku.\n\nApa yang terjadi:\n\nLangkah sebelum masalah muncul:\n\n---\n${info}\nPerangkat: ${navigator.userAgent}\n(Tidak ada data keuangan yang ikut terkirim.)`);
   $("about").innerHTML = `<b>Keuanganku v${esc(KEU.versi)}</b><br>Dibuat oleh ${esc(devOk(KEU.nama) ? KEU.nama : "pengembang Keuanganku")}. ${esc(info)}.<div class="bts">${mail ? `<a href="mailto:${esc(mail)}?subject=${encodeURIComponent("Laporan masalah Keuanganku v" + KEU.versi)}&body=${body}">Laporkan masalah</a><a href="mailto:${esc(mail)}?subject=${encodeURIComponent("Saran untuk Keuanganku")}">Kirim saran</a>` : ""}<a href="privacy.html" target="_blank" rel="noopener">Kebijakan privasi</a><a href="terms.html" target="_blank" rel="noopener">Syarat</a></div>`;
 }
@@ -2482,6 +2483,15 @@ async function connectCloud() { return null; }
       const check = async () => { try { const ok = await caches.has("keuanganku-ready"); $("offSt").textContent = ok ? "Siap dipakai offline." : "Menyiapkan mode offline…"; if (!ok) setTimeout(check, 4000); } catch (e) {} };
       check();
       reg && reg.update && reg.update().catch(() => {});
+      // versi baru: muat ulang otomatis saat aman (layar kunci tampil, atau saat aplikasi dibuka lagi)
+      let pend = false; const hadCtl = !!navigator.serviceWorker.controller;
+      const safe = () => !$("lock").hidden || !$("instG").hidden || document.hidden;
+      navigator.serviceWorker.addEventListener("controllerchange", () => { if (!hadCtl) return; if (safe() && !document.hidden) location.reload(); else pend = true; });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) return;
+        if (pend) { location.reload(); return; }
+        try { reg.update().catch(() => {}); } catch (e) {}
+      });
     } catch (e) {}
   }
 })();
