@@ -84,7 +84,8 @@ function render() {
   if (ready) { evalChallenges(); checkMilestones(); }
   if (view === "rev") { renderJourney(); renderZakat(); }
   if (ready) renderQuick();
-  if (view === "cat" && ready) { renderBrWarn(); renderDaily(); renderWeek(); renderRutin(); renderGalBtn(); renderBakNudge(); }
+  if (view === "rev" && ready) renderWeek();
+  if (view === "cat" && ready) { renderBrWarn(); renderRutin(); renderGalBtn(); renderBakNudge(); }
   $("monLbl").textContent = MON[ym[1]] + " " + ym[0];
   const rows = monthRows();
   let tin = 0, tout = 0; const byCat = {}; const nd = new Date(ym[0], ym[1] + 1, 0).getDate(); const daily = Array(nd).fill(0);
@@ -834,7 +835,7 @@ function affirm(t, s, tone, undoFn) {
   $("afIc").className = "afIc cl"; $("afIc").innerHTML = celi(tone === "y" ? "cheer" : "happy");
   afUndoFn = undoFn || null; $("afUndo").hidden = !undoFn; $("toast").classList.remove("on");
   $("affirm").hidden = false; $("affirm").style.animation = "none"; void $("affirm").offsetWidth; $("affirm").style.animation = "";
-  clearTimeout(afT); afT = setTimeout(() => { $("affirm").hidden = true; afUndoFn = null; }, 6000);
+  clearTimeout(afT); afT = setTimeout(() => { $("affirm").hidden = true; afUndoFn = null; }, s ? 4500 : 3000);
 }
 $("afUndo").onclick = () => { if (afUndoFn) afUndoFn(); $("affirm").hidden = true; afUndoFn = null; toast("Dibatalkan"); };
 const GENERIC = ["Kamu tahu ke mana uangmu pergi. Banyak orang melewatkan langkah ini.", "Langkah kecil yang konsisten mengalahkan rencana besar yang ditunda.", "Sadar pengeluaran adalah setengah jalan menuju hemat.", "Setiap catatan membuat saranmu makin tepat.", "Kamu sedang membangun kebiasaan orang yang bebas finansial."];
@@ -850,16 +851,21 @@ function afterRecord(recs, before, undoFn) {
   if (last7 > 0 && now7 <= last7 * 0.9) { affirm(head, `${(CMAP[r.cat] || {}).nm} minggu ini ${Math.round((1 - now7 / last7) * 100)}% lebih hemat dari minggu lalu. Mantap!`, "g", undoFn); return; }
   if (budget > 0) { const mo = t.slice(0, 7), spent = sumOut(mo + "-01", t), nd = new Date(+mo.slice(0, 4), +mo.slice(5), 0).getDate(), d = +t.slice(8); const left = budget - spent;
     if (left > 0) { affirm(head, `Masih aman: sisa anggaran ${rpS(left)}, ±${rpS(left / Math.max(1, nd - d + 1))}/hari sampai akhir bulan.`, "g", undoFn); return; } }
-  affirm(head, GENERIC[(tx.size + S.n) % GENERIC.length], "", undoFn);
+  affirm(head, "", "", undoFn);
 }
 
 /* ---- perayaan & confetti ---- */
 let celQ = [], celCur = null;
-function celebrate(c) { celQ.push(c); if ($("cel").hidden) nextCel(); }
+function celebrate(c) {
+  // maksimal satu layar perayaan per hari; sisanya cukup notifikasi kecil
+  const t = todayStr(); let d = null; try { d = localStorage.getItem("kCelDay"); } catch (e) {}
+  if (d === t || !$("cel").hidden) { affirm("🏅 " + c.t, "", "y"); return; }
+  try { localStorage.setItem("kCelDay", t); } catch (e) {} celQ = [c]; nextCel();
+}
 function nextCel() {
   const c = celQ.shift(); if (!c) { $("cel").hidden = true; celCur = null; return; } celCur = c;
-  $("celK").textContent = c.k || "Pencapaian baru"; $("celT").textContent = c.t; $("celP").textContent = c.p + (celQ.length ? ` (+${celQ.length} pencapaian lain)` : "");
-  $("celIc").innerHTML = celi("cheer"); $("cel").hidden = false; confetti(160);
+  $("celK").textContent = c.k || "Pencapaian baru"; $("celT").textContent = c.t; $("celP").textContent = c.p;
+  $("celIc").innerHTML = celi("cheer"); $("cel").hidden = false; confetti(90);
 }
 $("celOk").onclick = nextCel;
 $("celShare").onclick = () => { if (celCur) shareCard("ms", celCur); };

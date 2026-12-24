@@ -151,6 +151,7 @@ main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08
 @keyframes up{from{transform:translateY(60px);opacity:.3}}
 .grab{width:42px;height:5px;border-radius:5px;background:rgb(var(--ov) / .149);margin:0 auto 12px}
 .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}.tgrid button,.tgrid label{border:1px solid rgb(var(--ov) / .086);background:rgb(var(--ov) / .04);color:var(--ink);border-radius:16px;min-height:72px;padding:8px 4px;font:600 13px var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1.15;text-align:center}.tgrid i{font-style:normal;font-size:21px}.tgrid [hidden]{display:none}.secH{font-size:13px;color:var(--mute);margin:4px 2px 8px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+#afS:empty{display:none}
 .grab{position:relative}.grab::before{content:"";position:absolute;inset:-14px -90px}
 .sheet.drag{animation:none;transition:none}.sheet.back{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .lock,.qmode,.flash,.instG,.onb{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -799,10 +800,6 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
   <div class="qprev" id="qPrev" hidden></div>
   <div class="actrow"><button type="button" id="add2" class="aPrim">+ Catat transaksi</button><button type="button" id="cam2" class="aSec"><svg class="ic"><use href="#i-cam"/></svg>Foto struk</button></div>
 
-  <section class="sec" id="weekSec">
-    <h2>Rapor minggu ini <span id="weekRange"></span></h2>
-    <div class="week" id="week"></div>
-  </section>
 
   <section class="sec">
     <h2>Pengeluaran harian <span id="avg"></span></h2>
@@ -934,6 +931,10 @@ html[data-theme=pastel] .ov,html[data-theme=terang] .ov{background:#1b14304d}
     <h3 class="sub">Pencapaian <span id="msCnt"></span></h3>
     <div class="msGrid" id="msGrid"></div>
     <button type="button" class="aiBtn wrapBtn" id="wrapGo"><svg class="ic"><use href="#i-share"/></svg><span id="wrapT">Wrapped bulan ini</span></button>
+  </section>
+  <section class="sec" id="weekSec">
+    <h2>Rapor minggu ini <span id="weekRange"></span></h2>
+    <div class="week" id="week"></div>
   </section>
   <section class="sec" id="ageSec" hidden>
     <h2>Dibanding orang seusiamu <span id="ageGrp"></span></h2>
