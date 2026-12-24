@@ -33,7 +33,7 @@ async function mock(ctx) {
     if (await p.isVisible("#qmode")) await p.click("#qFull"); await W(p, 300); return code;
   };
   const add = async (p, t) => { await p.fill("#qIn", t); await p.click("#qadd button"); await W(p, 1000); await closeCel(p); };
-  const listTxt = p => p.textContent("#list");
+  const listTxt = async p => { if (await p.isVisible("#secX")) await p.click("#secX"); if (await p.isVisible("#qmode")) await p.click("#qFull"); await p.click("#histBtn"); await W(p, 400); const s = await p.textContent("#list"); await p.click("#hX"); await W(p, 300); return s; };
   const syncNow = async p => { await p.click("#syncBtn"); await W(p, 2500); };
   try {
     // HP A
@@ -52,7 +52,7 @@ async function mock(ctx) {
     await add(B, "parkir 5rb"); await W(B, 6000);
     await syncNow(A); ok(/Parkir/.test(await listTxt(A)), "catatan dari HP B muncul di HP A");
     // A menghapus, B ikut terhapus
-    await A.locator("#list .tx", { hasText: "Bensin" }).first().click(); await W(A, 500); await A.click("#del"); await W(A, 6000);
+    await A.click("#histBtn"); await W(A, 400); await A.locator("#list .tx", { hasText: "Bensin" }).first().click(); await W(A, 500); await A.click("#del"); await W(A, 6000); await A.click("#hX"); await W(A, 300);
     await syncNow(B); ok(!/Bensin/.test(await listTxt(B)), "hapus di HP A ikut terhapus di HP B");
     // ganti kata sandi di A -> B ikut
     await A.click("#secBtn"); await W(A, 300); await A.click('[data-s="pass"]'); await W(A, 300);

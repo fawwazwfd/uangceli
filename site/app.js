@@ -116,19 +116,12 @@ function render() {
   $("donut").innerHTML = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="#ffffff10" stroke-width="6"/>` + ent.map(([k, v]) => { const f = v / (tout || 1), seg = Math.max(0, f * 100 - (ent.length > 1 ? 1.2 : 0)); const el = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${(CMAP[k] || CMAP.lain).c}" stroke-width="6" stroke-linecap="butt" stroke-dasharray="${seg} ${100 - seg}" stroke-dashoffset="${-acc}" pathLength="100"/>`; acc += f * 100; return el; }).join("");
   $("donutC").innerHTML = ent.length ? `<span><b>${esc(rpS(tout))}</b>keluar</span>` : "";
 
-  const q = $("q").value.trim().toLowerCase(), ft = $("ft").value;
-  const vis = rows.filter(r => (ft === "all" || r.type === ft) && (!q || (r.note || "").toLowerCase().includes(q) || (CMAP[r.cat]?.nm || "").toLowerCase().includes(q)))
-    .sort((a, b) => b.date.localeCompare(a.date) || (b.ts || 0) - (a.ts || 0));
-  $("cnt").textContent = rows.length ? rows.length + " catatan" : "";
-  if (!ready) return;
-  if (!rows.length) {
-    $("list").innerHTML = `<div class="hello"><div class="celiBig">${celi(isNow ? "wave" : "smile")}</div><b>${isNow ? "Mulai catat hari ini" : "Tidak ada catatan"}</b><p>${isNow ? "Hai, aku Celi! Ketik cepat di atas (mis. “kopi 25rb”), atau foto struk biar aku yang baca." : "Belum ada catatan di " + esc(MON[ym[1]]) + "."}</p></div>`;
-    return;
-  }
-  if (!vis.length) { $("list").innerHTML = `<div class="empty">Tidak ada yang cocok.</div>`; return; }
+  renderHist();
+}
+function txGroupsHTML(vis) {
   const groups = []; let cur = null;
   for (const r of vis) { if (!cur || cur.d !== r.date) groups.push(cur = { d: r.date, items: [] }); cur.items.push(r); }
-  $("list").innerHTML = groups.map(g => {
+  return groups.map(g => {
     const [y, m, d] = g.d.split("-").map(Number); const dt = new Date(y, m - 1, d);
     const net = g.items.reduce((s, r) => s + (r.type === "in" ? r.amount : -r.amount), 0);
     const lbl = g.d === todayStr() ? "Hari ini" : HARI[dt.getDay()] + ", " + d + " " + MON[m - 1];
@@ -1425,6 +1418,8 @@ renderSec = function () {
     ["Kata sandi", "", `<button type="button" data-s="pass">Ubah</button>`],
     ["PIN", VAULT.hasPin() ? "Aktif" : "Belum", VAULT.hasPin() ? `<button type="button" data-s="vpin">Ganti</button><button type="button" data-s="vpinoff">Matikan</button>` : `<button type="button" class="pri" data-s="vpin">Pasang</button>`],
     ["Kode pemulihan", "", `<button type="button" data-s="vrec">Buat baru</button>`],
+    ["Buka di Catat cepat", "", `<button type="button" class="tog${localStorage.getItem("kQuick") !== "0" ? " on" : ""}" data-s="tq" aria-label="Buka di Catat cepat"><i></i></button>`],
+    ["Catat Kilat tanpa PIN", "", `<button type="button" class="tog${localStorage.getItem("kFlash") !== "0" ? " on" : ""}" data-s="tf" aria-label="Catat Kilat tanpa PIN saat aplikasi dibuka"><i></i></button>`],
     ["Kunci otomatis", "", `<select id="lockMin" aria-label="Kunci otomatis">${[1, 5, 15].map(m => `<option value="${m}"${m === autoLock ? " selected" : ""}>${m} mnt</option>`).join("")}</select><button type="button" data-s="lock">Kunci</button>`],
     ...(GSYNC.has() ? [["Google Drive", GSYNC.on() ? ({ ok: "Tersinkron", busy: "Menyinkron…", tap: "Perlu masuk lagi", err: "Gagal" }[GSYNC.state()] || "Aktif") : "Mati", GSYNC.on() ? `<button type="button" class="pri" data-s="gsync">Sinkron</button><button type="button" data-s="gsoff">Matikan</button>` : `<button type="button" class="pri" data-s="gson">Nyalakan</button>`]] : []),
     ["Backup", days === null ? "Belum pernah" : days === 0 ? "Hari ini" : days + " hari lalu", `<button type="button" class="${bakOk ? "" : "pri"}" data-s="bak">Backup</button>`]];
@@ -1435,6 +1430,7 @@ renderSec = function () {
 $("ovSec").addEventListener("click", async e => {
   const b = e.target.closest("button[data-s]"); if (!b) return; const s = b.dataset.s;
   if (s === "lock") { location.reload(); }
+  if (s === "tq" || s === "tf") { const k = s === "tq" ? "kQuick" : "kFlash"; try { localStorage.setItem(k, localStorage.getItem(k) !== "0" ? "0" : "1"); } catch (er) {} renderSec(); }
   if (s === "gson") GSYNC.enable();
   if (s === "gsync") GSYNC.sync(true);
   if (s === "gsoff") GSYNC.disable();
@@ -1462,67 +1458,95 @@ function renderBakNudge() {
   if (show) el.innerHTML = `<div class="bnIc">${celi("cheerup")}</div><div><b>${days === null ? "Belum ada backup" : "Backup terakhir " + Math.floor(days) + " hari lalu"} · cukup 1 ketuk</b><span>Datamu hanya ada di perangkat ini. Satu ketukan, terkunci dengan brankasmu, aman kalau HP hilang.</span></div><button type="button" id="bnGo">Backup</button>`;
   const g = $("bnGo"); if (g) g.onclick = async () => { g.disabled = true; g.textContent = "…"; await vaultBackup(true); g.disabled = false; g.textContent = "Backup"; };
 }
-/* ================= Mode Cepat: catat pengeluaran secepat mungkin ================= */
-let qs = { type: "out", amt: "", cat: null };
-function quickCats(type) {
-  const cnt = {}, since = addDays(todayStr(), -60), hr = new Date().getHours();
-  for (const r of tx.values()) if (r.type === type && r.date >= since) { const h = r.ts ? new Date(r.ts).getHours() : -9, near = Math.min(Math.abs(h - hr), 24 - Math.abs(h - hr)) <= 2; cnt[r.cat] = (cnt[r.cat] || 0) + (near ? 3 : 1); }
-  const ranked = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
-  for (const [id] of CATS[type]) if (!ranked.includes(id)) ranked.push(id);
-  return ranked.filter(id => CMAP[id] && CMAP[id].t === type).slice(0, 8);
+/* ================= Catat cepat (bentuk sederhana, dipakai juga oleh Catat Kilat) ================= */
+const QDEF = { out: "belanja", in: "gaji" };
+const digitsOf = v => String(v || "").replace(/\D/g, "").replace(/^0+/, "").slice(0, 12);
+function qkAmt(inp, w, type) { const d = digitsOf(inp.value); const f = d ? (+d).toLocaleString("id-ID") : ""; if (inp.value !== f) inp.value = f; inp.style.width = ((f || "0").length * 0.62 + 0.5) + "em"; w.classList.toggle("in", type === "in"); return +d || 0; }
+function qkCat(p, type, cur) {
+  const list = CATS[type], c = CMAP[cur] && CMAP[cur].t === type ? cur : QDEF[type];
+  $(p + "Cat").innerHTML = list.map(([id, nm]) => `<option value="${id}"${id === c ? " selected" : ""}>${esc(nm)}</option>`).join("");
+  $(p + "CatI").style.background = CMAP[c].c; $(p + "CatI").innerHTML = ico(c); $(p + "CatN").textContent = CMAP[c].nm; return c;
 }
-function quickAff() {
-  try {
-    const B = Object.fromEntries(badges().map(x => [x.k, x])), ag = ageNow(), t = v => v.replace("Top", "top").replace("Di atas", "di atas");
-    const w = [B.agew && B.agew.p >= 50 ? `${t(B.agew.v)} seusiamu` : "", B.aset && B.aset.p >= 50 ? `${t(B.aset.v)} se-Indonesia` : ""].filter(Boolean);
-    if (w.length) return `🏆 Asetmu ${w.join(" & ")}! (perkiraan)`;
-    const n = [B.agei && B.agei.p >= 50 ? `${t(B.agei.v)} pekerja seusiamu` : "", B.inc && B.inc.p >= 50 ? `${t(B.inc.v)} se-Indonesia` : ""].filter(Boolean);
-    if (n.length) return `💪 Pemasukanmu ${n.join(" & ")}! (perkiraan)`;
-  } catch (e) {}
-  const S = streakInfo(); if (S.n >= 2) return `🔥 Streak ${S.n} hari. Kamu konsisten!`;
-  const sav = (() => { const i = avgMonthly("i"); return i > 0 ? Math.round((i - avgMonthly("o")) / i * 100) : null; })();
-  if (sav !== null && sav >= 20) return `✨ Kamu menabung ${sav}% dari pemasukan. Di atas patokan sehat!`;
-  return "✨ Setiap catatan membuatmu makin paham uangmu.";
-}
+function qkSeg(p, type) { for (const b of $(p + "Seg").children) b.classList.toggle("on", b.dataset.t === type); }
+function qkPop(w) { w.classList.remove("pop"); void w.offsetWidth; w.classList.add("pop"); }
+let qs = { type: "out", cat: "belanja", photo: null, phash: null, refh: null };
 function renderQuick() {
   if ($("qmode").hidden) return;
-  const h = new Date().getHours(), greet = h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam";
-  const t = todayStr(), outT = sumOut(t, t), S = streakInfo();
-  $("qHiT").textContent = greet + "!"; $("qHiS").textContent = (outT ? "Hari ini keluar " + rp(outT) : "Belum ada pengeluaran hari ini") + (S.n ? " · streak " + S.n + " hari" : "");
-  $("qCeli").innerHTML = celi(S.todayDone ? "happy" : "wave"); $("qAff").textContent = quickAff();
-  if (!qNetHold) { $("qNet").className = "qNet"; $("qNet").textContent = "Total aset " + rp(totals().net); }
-  for (const b of $("qSeg").children) b.classList.toggle("on", b.dataset.t === qs.type);
-  const cats = quickCats(qs.type); if (!qs.cat || !cats.includes(qs.cat)) qs.cat = cats[0];
-  $("qCats").innerHTML = cats.map(id => `<button type="button" data-c="${id}" class="${id === qs.cat ? "on" : ""}" style="--c:${CMAP[id].c}"><i>${ico(id)}</i><span>${esc(CMAP[id].nm.split(" ")[0].replace("&", ""))}</span></button>`).join("");
-  $("qAmt").textContent = qs.amt ? (+qs.amt).toLocaleString("id-ID") : "0"; $("qAmtW").classList.toggle("in", qs.type === "in");
-  $("qGo").textContent = qs.type === "in" ? "Catat pemasukan" : "Catat pengeluaran"; $("qGo").disabled = !+qs.amt;
-  const today = [...tx.values()].filter(r => r.date === t).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 3);
-  $("qList").innerHTML = today.map(r => { const c = CMAP[r.cat] || CMAP.lain; return `<div class="qRow"><i style="background:${c.c}">${ico(r.cat)}</i><span>${esc(r.note || c.nm)}</span><b class="${r.type}">${r.type === "in" ? "+" : "−"}${esc(rp(r.amount))}</b></div>`; }).join("");
-  $("qKeep").checked = localStorage.getItem("kQuick") !== "0";
+  qkSeg("q", qs.type); qs.cat = qkCat("q", qs.type, qs.cat);
+  $("qGo").disabled = !qkAmt($("qAmt"), $("qAmtW"), qs.type);
+  $("qGo").textContent = qs.type === "in" ? "Simpan pemasukan" : "Simpan pengeluaran";
 }
-function showQuick() { $("qmode").hidden = false; qs.amt = ""; $("qNote").value = ""; renderQuick(); }
+function qClearPhoto() { qs.photo = qs.phash = qs.refh = null; $("qPh").hidden = true; $("qImg").removeAttribute("src"); }
+function showQuick(focus) { $("qmode").hidden = false; $("qAmt").value = ""; $("qNote").value = ""; $("qNet").textContent = ""; qs.type = "out"; qs.cat = QDEF.out; qClearPhoto(); renderQuick(); if (focus) $("qAmt").focus(); }
 function hideQuick() { $("qmode").hidden = true; setView("cat"); }
-$("qPad").innerHTML = ["1", "2", "3", "⌫", "4", "5", "6", "000", "7", "8", "9", "0"].map(k => `<button type="button" data-k="${k}"${k === "⌫" ? ' aria-label="Hapus"' : ""}>${k}</button>`).join("");
-$("qPad").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; const k = b.dataset.k;
-  if (k === "⌫") qs.amt = qs.amt.slice(0, -1); else if ((qs.amt + k).replace(/^0+/, "").length <= 12) qs.amt = (qs.amt + k).replace(/^0+/, "");
-  renderQuick(); });
-$("qSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { qs.type = b.dataset.t; qs.cat = null; renderQuick(); } });
-$("qCats").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b) { qs.cat = b.dataset.c; renderQuick(); } });
-let qNetHold = 0;
-$("qGo").onclick = () => {
-  const amount = +qs.amt; if (!amount) return; const netB = totals().net; const note = $("qNote").value.trim().slice(0, 80);
+$("qAmt").addEventListener("input", renderQuick);
+$("qSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { qs.type = b.dataset.t; qs.cat = QDEF[qs.type]; renderQuick(); } });
+$("qCat").addEventListener("change", e => { qs.cat = e.target.value; renderQuick(); });
+$("qNote").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("qGo").click(); } });
+$("qGo").onclick = async () => {
+  const amount = +digitsOf($("qAmt").value); if (!amount) return; const netB = totals().net; const note = $("qNote").value.trim().slice(0, 80);
   const rec = { id: newId(), type: qs.type, amount, cat: qs.cat, date: todayStr(), note, ts: Date.now(), photo: false };
-  const before = streakInfo(); put(rec); qs.amt = ""; $("qNote").value = "";
-  $("qAmtW").classList.remove("pop"); void $("qAmtW").offsetWidth; $("qAmtW").classList.add("pop");
+  if (qs.refh) rec.refh = qs.refh; if (qs.phash) rec.phash = qs.phash;
+  if (qs.photo) { const d = findDup(rec, qs.phash, null); if (d && !(await ask("Bukti ini sepertinya sudah pernah dicatat", "Ada catatan yang mirip. Harap cek kembali agar tidak dobel catat.", [d], "Tetap simpan?"))) return;
+    try { await DB.setPhoto(rec.id, qs.photo); rec.photo = true; rec.psz = qs.photo.size; } catch (e) {} }
+  const before = streakInfo(); put(rec); $("qAmt").value = ""; $("qNote").value = ""; qClearPhoto(); qkPop($("qAmtW"));
   afterRecord([rec], before, () => { drop(rec.id); renderQuick(); }); renderQuick();
-  const netA = totals().net, d = netA - netB; clearTimeout(qNetHold); qNetHold = setTimeout(() => { qNetHold = 0; renderQuick(); }, 4000);
-  $("qNet").className = "qNet d"; $("qNet").textContent = `Total aset ${rp(netA)} (${d >= 0 ? "+" : "−"}${rpS(Math.abs(d))})`;
+  const netA = totals().net, d = netA - netB; $("qNet").className = "qkMsg d"; $("qNet").textContent = `✓ Tersimpan · Total aset ${rp(netA)} (${d >= 0 ? "+" : "−"}${rpS(Math.abs(d))})`;
 };
 $("qFull").onclick = hideQuick;
-$("qPhoto").onclick = () => { hideQuick(); openSheet(null, false); $("photo").click(); };
-$("qKeep").onchange = () => { try { localStorage.setItem("kQuick", $("qKeep").checked ? "1" : "0"); } catch (e) {} toast($("qKeep").checked ? "Aplikasi akan dibuka dengan Mode Cepat" : "Aplikasi akan dibuka dengan tampilan lengkap"); };
-$("quickBtn").onclick = () => { $("ovSec").classList.remove("on"); showQuick(); };
-document.addEventListener("keydown", e => { if ($("qmode").hidden || !$("lock").hidden || document.activeElement === $("qNote")) return; if (/^\d$/.test(e.key)) { qs.amt = (qs.amt + e.key).replace(/^0+/, "").slice(0, 12); renderQuick(); } else if (e.key === "Backspace") { qs.amt = qs.amt.slice(0, -1); renderQuick(); } else if (e.key === "Enter") $("qGo").click(); });
+$("qHist").onclick = () => openHist(todayStr());
+$("qMore").onclick = () => { const a = +digitsOf($("qAmt").value), t = qs.type, c = qs.cat, n = $("qNote").value; hideQuick(); openSheet(null, false).then(() => { tcat = c; setType(t); if (a) $("amount").value = a.toLocaleString("id-ID"); $("note").value = n; }); };
+// foto struk: langsung pemilih foto; hasil dibaca ke bentuk sederhana ini
+async function qReadImage(file) {
+  $("qPh").hidden = false; $("qPhT").textContent = "Membaca struk di HP…"; qs.photo = null;
+  try {
+    const src = await prepImage(file, 2000); qs.phash = dhash(src); qs.photo = await smallPhoto(src); $("qImg").src = URL.createObjectURL(qs.photo);
+    let r = null; try { r = await readImage(src, (c, t) => { $("qPhT").textContent = t; }, () => true); } catch (e) { r = null; }
+    if (r && r.ok && r.items[0]) { const it = r.items[0]; qs.type = it.type === "in" ? "in" : "out"; qs.cat = it.cat; $("qAmt").value = String(it.amount); if (it.note) $("qNote").value = it.note; qs.refh = it.refh || null;
+      $("qPhT").textContent = it.confidence === "tinggi" ? "Terbaca ✓ Cek lalu Simpan" : "Terbaca, mohon dicek"; }
+    else $("qPhT").textContent = "Belum terbaca. Ketik nominalnya, foto tetap disimpan.";
+  } catch (e) { $("qPhT").textContent = "Gambar tidak bisa dibuka. Ketik nominalnya."; }
+  renderQuick();
+}
+function photoPicked(files) {
+  if (!files || !files.length) return;
+  if (files.length === 1) { if ($("qmode").hidden) showQuick(false); qReadImage(files[0]); return; }
+  // banyak foto sekaligus: pakai pembaca massal
+  hideQuick(); openSheet(null, false).then(() => { try { const dt = new DataTransfer(); for (const f of files) dt.items.add(f); $("photo").files = dt.files; $("photo").dispatchEvent(new Event("change", { bubbles: true })); } catch (e) { toast("Pilih fotonya lagi di sini."); $("photo").click(); } });
+}
+$("qFile").addEventListener("change", e => { const f = [...(e.target.files || [])]; e.target.value = ""; photoPicked(f); });
+$("homeFile").addEventListener("change", e => { const f = [...(e.target.files || [])]; e.target.value = ""; photoPicked(f); });
+$("qPhX").onclick = () => { qClearPhoto(); };
+$("quickBtn").onclick = () => { $("ovSec").classList.remove("on"); showQuick(true); };
+/* ---- riwayat per tanggal ---- */
+let histDate = null;
+function openHist(d) { histDate = d || todayStr(); $("q").value = ""; $("hDate").value = histDate; renderHist(); $("ovHist").classList.add("on"); }
+function renderHist() {
+  if (!$("ovHist").classList.contains("on") && histDate === null) return;
+  const d = histDate || todayStr(), q = $("q").value.trim().toLowerCase(), ft = $("ft").value;
+  const [y, m, dd] = d.split("-").map(Number), dt = new Date(y, m - 1, dd);
+  $("hDateL").textContent = d === todayStr() ? "Hari ini" : d === addDays(todayStr(), -1) ? "Kemarin" : HARI[dt.getDay()] + ", " + dd + " " + MON[m - 1].slice(0, 3) + " " + y;
+  const base = q ? [...tx.values()].filter(r => (r.note || "").toLowerCase().includes(q) || (CMAP[r.cat]?.nm || "").toLowerCase().includes(q)) : [...tx.values()].filter(r => r.date === d);
+  const vis = base.filter(r => ft === "all" || r.type === ft).sort((a, b) => b.date.localeCompare(a.date) || (b.ts || 0) - (a.ts || 0));
+  const o = vis.reduce((s2, r) => s2 + (r.type === "out" ? r.amount : 0), 0), i2 = vis.reduce((s2, r) => s2 + (r.type === "in" ? r.amount : 0), 0);
+  $("hSum").innerHTML = vis.length ? `<span>Keluar <b class="o">${esc(rp(o))}</b></span><span>Masuk <b class="i">${esc(rp(i2))}</b></span>` : "";
+  $("hPrev").disabled = $("hNext").disabled = !!q;
+  $("list").innerHTML = vis.length ? txGroupsHTML(vis) : `<div class="empty">${q ? "Tidak ada yang cocok." : "Belum ada catatan di tanggal ini."}</div>`;
+}
+$("hPrev").onclick = () => { histDate = addDays(histDate, -1); $("hDate").value = histDate; renderHist(); };
+$("hNext").onclick = () => { histDate = addDays(histDate, 1); $("hDate").value = histDate; renderHist(); };
+$("hDate").addEventListener("change", () => { if ($("hDate").value) { histDate = $("hDate").value; renderHist(); } });
+$("hX").onclick = () => $("ovHist").classList.remove("on");
+$("ovHist").addEventListener("click", e => { if (e.target === $("ovHist")) $("ovHist").classList.remove("on"); });
+$("histBtn").onclick = () => openHist(todayStr());
+/* ---- grafik bulanan ---- */
+function renderGraphHead() { $("grMon").textContent = MON[ym[1]] + " " + ym[0]; }
+$("graphBtn").onclick = () => { renderGraphHead(); $("ovGraph").classList.add("on"); };
+$("grPrev").onclick = () => { $("prev").click(); renderGraphHead(); };
+$("grNext").onclick = () => { $("next").click(); renderGraphHead(); };
+$("grX").onclick = () => $("ovGraph").classList.remove("on");
+$("ovGraph").addEventListener("click", e => { if (e.target === $("ovGraph")) $("ovGraph").classList.remove("on"); });
+$("grMore").onclick = () => { $("ovGraph").classList.remove("on"); setView("dia"); };
 /* ================= Catat Kilat: catat tanpa membuka kunci =================
    Kotak masuk terenkripsi satu arah: catatan dikunci dengan kunci publik (ECDH P-256),
    hanya bisa dibuka dengan kunci privat yang tersimpan di dalam brankas. */
@@ -1536,39 +1560,30 @@ async function inboxAdd(entry) {
   const e = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
   await VAULT.inboxPut({ e, iv, c });
 }
-let flash = { type: "out", amt: "", cat: null };
-function flashCats() { return CATS[flash.type].map(x => x[0]).slice(0, 8); }
-function renderFlash() {
-  for (const b of $("flSeg").children) b.classList.toggle("on", b.dataset.t === flash.type);
-  const cats = flashCats(); if (!cats.includes(flash.cat)) flash.cat = cats[0];
-  $("flCats").innerHTML = cats.map(id => `<button type="button" data-c="${id}" class="${id === flash.cat ? "on" : ""}" style="--c:${CMAP[id].c}"><i>${ico(id)}</i><span>${esc(CMAP[id].nm.split(" ")[0].replace("&", ""))}</span></button>`).join("");
-  $("flAmt").textContent = flash.amt ? (+flash.amt).toLocaleString("id-ID") : "0"; $("flAmtW").classList.toggle("in", flash.type === "in");
-  $("flGo").disabled = !+flash.amt; $("flGo").textContent = flash.type === "in" ? "Simpan pemasukan" : "Simpan pengeluaran";
-}
+let flash = { type: "out", cat: "belanja" };
+function renderFlash() { qkSeg("fl", flash.type); flash.cat = qkCat("fl", flash.type, flash.cat); $("flGo").disabled = !qkAmt($("flAmt"), $("flAmtW"), flash.type); $("flGo").textContent = flash.type === "in" ? "Simpan pemasukan" : "Simpan pengeluaran"; }
 function showFlash(pre) {
-  flash = { type: pre && pre.t === "in" ? "in" : "out", amt: pre && pre.a ? String(pre.a) : "", cat: pre && pre.k && CMAP[pre.k] ? pre.k : null, queue: [] }; $("flPh").hidden = true;
-  $("flNote").value = pre && pre.n ? pre.n : ""; $("flDone").textContent = pre && pre.a ? "Periksa lalu ketuk Simpan" : "";
-  $("flCeli").innerHTML = celi("wave"); $("flKeep").checked = localStorage.getItem("kFlash") !== "0"; $("flash").hidden = false; renderFlash();
+  flash = { type: pre && pre.t === "in" ? "in" : "out", cat: pre && pre.k && CMAP[pre.k] ? pre.k : null, queue: [] }; $("flPh").hidden = true;
+  $("flAmt").value = pre && pre.a ? String(pre.a) : ""; $("flNote").value = pre && pre.n ? pre.n : ""; $("flDone").textContent = pre && pre.a ? "Periksa lalu ketuk Simpan" : "";
+  $("flash").hidden = false; renderFlash();
 }
-$("flPad").innerHTML = ["1", "2", "3", "⌫", "4", "5", "6", "000", "7", "8", "9", "0"].map(k => `<button type="button" data-k="${k}">${k}</button>`).join("");
-$("flPad").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (!b) return; const k = b.dataset.k;
-  if (k === "⌫") flash.amt = flash.amt.slice(0, -1); else if ((flash.amt + k).replace(/^0+/, "").length <= 12) flash.amt = (flash.amt + k).replace(/^0+/, ""); renderFlash(); });
-$("flSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { flash.type = b.dataset.t; flash.cat = null; renderFlash(); } });
-$("flCats").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b) { flash.cat = b.dataset.c; renderFlash(); } });
+$("flAmt").addEventListener("input", renderFlash);
+$("flSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { flash.type = b.dataset.t; flash.cat = QDEF[flash.type]; renderFlash(); } });
+$("flCat").addEventListener("change", e => { flash.cat = e.target.value; renderFlash(); });
+$("flNote").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("flGo").click(); } });
 let flashN = 0;
 $("flGo").onclick = async () => {
-  const amount = +flash.amt; if (!amount) return; $("flGo").disabled = true;
+  const amount = +digitsOf($("flAmt").value); if (!amount) return; $("flGo").disabled = true;
   const entry = { type: flash.type, amount, cat: flash.cat, note: $("flNote").value.trim().slice(0, 80), date: todayStr(), ts: Date.now() };
   if (flash.photo) { try { entry.photo = await blobToDataURL(flash.photo); } catch (e) {} entry.phash = flash.phash || null; entry.refh = flash.refh || null; }
   try { await inboxAdd(entry); } catch (e) { $("flDone").textContent = "Gagal menyimpan. Buka aplikasi dulu sekali."; return; }
-  flashN++; flash.amt = ""; $("flNote").value = ""; $("flCeli").innerHTML = celi("cheer"); flashClearPhoto();
-  $("flDone").textContent = `✓ ${flashN} catatan tersimpan aman`; renderFlash(); confetti(40);
+  flashN++; $("flAmt").value = ""; $("flNote").value = ""; flashClearPhoto(); qkPop($("flAmtW"));
+  $("flDone").textContent = `✓ ${flashN} catatan tersimpan aman`; renderFlash();
   if (flash.queue && flash.queue.length) { const nx = flash.queue.shift(); await flashReadImage(nx); $("flDone").textContent = `✓ ${flashN} tersimpan · resi berikutnya (${flash.queue.length} lagi)`; }
   if (VAULT.unlocked()) await drainInbox();
 };
 $("flOpen").onclick = () => { $("flash").hidden = true; flashN = 0; if (VAULT.unlocked()) { $("lock").hidden = true; } };
 $("lockFlash").onclick = () => showFlash();
-$("flKeep").onchange = () => { try { localStorage.setItem("kFlash", $("flKeep").checked ? "1" : "0"); } catch (e) {} };
 $("flHelpBtn").onclick = () => { $("ovSec").classList.remove("on"); $("ovFH").classList.add("on"); };
 $("fhX").onclick = () => $("ovFH").classList.remove("on");
 $("ovFH").addEventListener("click", e => { if (e.target === $("ovFH")) $("ovFH").classList.remove("on"); const b = e.target.closest("#fhTabs button"); if (b) { for (const x of $("fhTabs").children) x.classList.toggle("on", x === b); for (const d of document.querySelectorAll(".fhBody")) d.hidden = d.dataset.p !== b.dataset.p; } });
@@ -1662,14 +1677,13 @@ async function flashReadImage(file) {
     const src = await prepImage(file, 2000); flash.phash = dhash(src); flash.photo = await smallPhoto(src);
     $("flImg").src = URL.createObjectURL(flash.photo);
     let r = null; try { r = await readImage(src, (c, t) => { $("flPhT").textContent = t; }, () => true); } catch (e) { r = null; }
-    if (r && r.ok && r.items[0]) { const it = r.items[0]; flash.type = it.type === "in" ? "in" : "out"; flash.amt = String(it.amount); flash.cat = it.cat; if (it.note) $("flNote").value = it.note; flash.refh = it.refh || null;
+    if (r && r.ok && r.items[0]) { const it = r.items[0]; flash.type = it.type === "in" ? "in" : "out"; $("flAmt").value = String(it.amount); flash.cat = it.cat; if (it.note) $("flNote").value = it.note; flash.refh = it.refh || null;
       $("flPhT").textContent = (it.confidence === "tinggi" ? "Terbaca ✓" : "Terbaca, mohon dicek") + " · " + (flash.type === "in" ? "pemasukan" : "pengeluaran"); }
     else $("flPhT").textContent = "Belum terbaca otomatis. Ketik nominalnya; foto tetap disimpan.";
   } catch (e) { $("flPhT").textContent = "Gambar tidak bisa dibuka. Ketik nominalnya manual."; }
   renderFlash();
 }
 function flashClearPhoto() { flash.photo = null; flash.phash = null; flash.refh = null; $("flPh").hidden = true; $("flImg").removeAttribute("src"); }
-$("flShot").onclick = () => $("flFile").click();
 $("flFile").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) flashReadImage(f); });
 $("flPhX").onclick = flashClearPhoto;
 async function flashFromShare() {
@@ -1680,7 +1694,7 @@ async function flashFromShare() {
   flash.queue = imgs.slice(1).map(x => x.blob);
   if (imgs[0]) await flashReadImage(imgs[0].blob);
   else if (txt) { const t = await txt.blob.text(), r = parseReceipt(t, todayStr());
-    if (r.ok) { flash.type = r.type === "in" ? "in" : "out"; flash.amt = String(r.amount); flash.cat = r.cat; if (r.note) $("flNote").value = r.note; $("flDone").textContent = "Dibaca dari teks resi · periksa lalu Simpan"; }
+    if (r.ok) { flash.type = r.type === "in" ? "in" : "out"; $("flAmt").value = String(r.amount); flash.cat = r.cat; if (r.note) $("flNote").value = r.note; $("flDone").textContent = "Dibaca dari teks resi · periksa lalu Simpan"; }
     else $("flDone").textContent = "Teks resi belum terbaca. Ketik nominalnya."; renderFlash(); }
   if (flash.queue.length) $("flDone").textContent = `Resi 1 dari ${flash.queue.length + 1}`;
 }
@@ -2164,8 +2178,9 @@ async function doImport(file) {
 /* ================= kejadian ================= */
 $("prev").onclick = () => { ym = ym[1] ? [ym[0], ym[1] - 1] : [ym[0] - 1, 11]; render(); };
 $("next").onclick = () => { ym = ym[1] < 11 ? [ym[0], ym[1] + 1] : [ym[0] + 1, 0]; render(); };
-$("add").onclick = $("add2").onclick = () => openSheet();
-$("cam").onclick = $("cam2").onclick = () => { openSheet(null, false); $("photo").click(); };
+$("add").onclick = () => openSheet();
+$("add2").onclick = () => showQuick(true);
+$("cam").onclick = () => { openSheet(null, false); $("photo").click(); };
 $("cancel").onclick = closeSheet;
 for (const id of ["ov", "ovB", "ovK"]) $(id).addEventListener("click", e => { if (e.target === $(id)) id === "ov" ? closeSheet() : $(id).classList.remove("on"); });
 $("bCancel").onclick = () => $("ovB").classList.remove("on");
@@ -2177,7 +2192,7 @@ $("amount").addEventListener("input", e => fmtIn(e.target));
 $("bAmt").addEventListener("input", e => fmtIn(e.target));
 $("list").addEventListener("click", e => { const b = e.target.closest(".tx"); if (b) openSheet(b.dataset.id); });
 $("budget").addEventListener("click", () => { if (budget > 0) openBudget(); });
-$("q").addEventListener("input", render); $("ft").addEventListener("change", render);
+$("q").addEventListener("input", renderHist); $("ft").addEventListener("change", renderHist);
 $("photo").addEventListener("change", e => { const fs = e.target.files; if (fs && fs.length) scanFiles(fs); });
 $("pasteOpen").onclick = () => { $("paste").hidden = !$("paste").hidden; if (!$("paste").hidden) $("pasteTxt").focus(); };
 $("pasteX").onclick = () => { $("paste").hidden = true; };
