@@ -6,7 +6,7 @@ const SITE = path.join(__dirname, "..", "site"), PORT = 8798, BASE = `http://loc
 let fails = 0; const ok = (c, m) => { console.log((c ? "✓ " : "✗ ") + m); if (!c) fails++; };
 const drive = new Map(); let nid = 1;
 async function mock(ctx) {
-  await ctx.route("**/config.js", async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace('googleClientId: ""', 'googleClientId: "tes.apps.googleusercontent.com"') }); });
+  await ctx.route("**/config.js", async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace(/googleClientId: "[^"]*"/, 'googleClientId: "tes.apps.googleusercontent.com"') }); });
   await ctx.route("https://accounts.google.com/**", r => { const u = new URL(r.request().url()); r.fulfill({ status: 302, headers: { location: u.searchParams.get("redirect_uri") + "#access_token=TOK&expires_in=3599&state=" + u.searchParams.get("state") } }); });
   await ctx.route("https://www.googleapis.com/**", async r => {
     const q = r.request(), u = new URL(q.url()); if (q.headers().authorization !== "Bearer TOK") return r.fulfill({ status: 401, body: "{}" });
